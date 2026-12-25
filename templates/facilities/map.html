@@ -1,0 +1,887 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard | Depok FacilityMap{% endblock %}
+
+{% block extra_css %}
+<style>
+  :root {
+    --stat-total: #7950ff;
+    --stat-education: #2563eb;
+    --stat-health: #dc3545;
+    --stat-transport: #f59e0b;
+  }
+
+  /* JUDUL DASHBOARD */
+  .dashboard-heading {
+    font-weight: 700;
+    color: #303447;
+  }
+
+  /* KARTU STATISTIK */
+  .stat-card {
+    border: none;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  }
+
+  .stat-card .card-body {
+    padding: 22px;
+  }
+
+  .stat-total {
+    border-top: 4px solid var(--stat-total);
+  }
+
+  .stat-education {
+    border-top: 4px solid var(--stat-education);
+  }
+
+  .stat-health {
+    border-top: 4px solid var(--stat-health);
+  }
+
+  .stat-transport {
+    border-top: 4px solid var(--stat-transport);
+  }
+
+  .stat-label {
+    font-size: 15px;
+    font-weight: 600;
+    color: #475569;
+  }
+
+  .stat-value {
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-top: 15px;
+    margin-bottom: 5px;
+  }
+
+  .stat-description {
+    font-size: 13px;
+    color: #6b7280;
+  }
+
+  .stat-icon {
+    width: 45px;
+    height: 45px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+
+  .icon-total {
+    background: #eee9ff;
+    color: var(--stat-total);
+  }
+
+  .icon-education {
+    background: #dbeafe;
+    color: var(--stat-education);
+  }
+
+  .icon-health {
+    background: #fce7e9;
+    color: var(--stat-health);
+  }
+
+  .icon-transport {
+    background: #fef3c7;
+    color: var(--stat-transport);
+  }
+
+  /* GRAFIK */
+  .dashboard-chart-card {
+    border-radius: 16px;
+    border: none;
+    overflow: hidden;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+  }
+
+  .dashboard-chart-card .card-header,
+  .recap-card .card-header {
+    background: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 20px 22px;
+  }
+
+  .dashboard-chart-card .card-body {
+    padding: 20px;
+    min-width: 0;
+  }
+
+  .chart-title {
+    font-weight: 600;
+    color: #303447;
+    margin-bottom: 4px;
+  }
+
+  #chartKategori {
+    width: 100%;
+    min-height: 340px;
+  }
+
+  #chartKecamatan {
+    width: 100%;
+    min-height: 420px;
+  }
+
+  .chart-message {
+    color: #6b7280;
+    text-align: center;
+    padding: 30px 10px;
+    font-size: 14px;
+  }
+
+  /* TABEL REKAPITULASI */
+  .recap-card {
+    border-radius: 16px;
+    overflow: hidden;
+    border: none;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+  }
+
+  .recap-table {
+    margin-bottom: 0;
+  }
+
+  .recap-table thead th {
+    background: #f4f1ff;
+    color: #443477;
+    font-weight: 600;
+    white-space: nowrap;
+    padding: 14px;
+  }
+
+  .recap-table td {
+    padding: 13px 14px;
+    vertical-align: middle;
+  }
+
+  .recap-table tfoot td {
+    background: #f4f1ff;
+    font-weight: 700;
+  }
+
+  .category-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 5px;
+  }
+
+  .dot-education {
+    background: var(--stat-education);
+  }
+
+  .dot-health {
+    background: var(--stat-health);
+  }
+
+  .dot-transport {
+    background: var(--stat-transport);
+  }
+
+  /* INFORMASI PROJECT */
+  .project-info {
+    border: none;
+    border-left: 4px solid var(--stat-total);
+    border-radius: 12px;
+  }
+
+  .project-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #eee9ff;
+    color: var(--stat-total);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+
+  /* ANIMASI DASHBOARD */
+  .container-p-y > .row {
+    animation: dashboardContentEntrance 650ms
+      cubic-bezier(0.2, 0.65, 0.3, 1) both;
+  }
+
+  .container-p-y > .row:nth-of-type(2) {
+    animation-delay: 80ms;
+  }
+
+  .container-p-y > .row:nth-of-type(3) {
+    animation-delay: 160ms;
+  }
+
+  .container-p-y > .row:nth-of-type(4) {
+    animation-delay: 240ms;
+  }
+
+  .container-p-y > .row:nth-of-type(5) {
+    animation-delay: 320ms;
+  }
+
+  @keyframes dashboardContentEntrance {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .container-p-y > .row {
+      animation: none;
+    }
+  }
+
+  @media (max-width: 576px) {
+    .stat-card .card-body {
+      padding: 16px;
+    }
+
+    .stat-value {
+      font-size: 28px;
+    }
+
+    .dashboard-chart-card .card-body {
+      padding: 12px;
+    }
+  }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<!-- JUDUL DASHBOARD -->
+<div class="row mb-4">
+  <div class="col-12">
+    <h4 class="dashboard-heading mb-1">Dashboard</h4>
+
+    <p class="text-muted mb-0">
+      Ringkasan persebaran fasilitas umum Kota Depok berdasarkan
+      analisis spasial PostGIS.
+    </p>
+  </div>
+</div>
+
+
+<!-- INFORMASI PROJECT -->
+<div class="row mb-4">
+  <div class="col-12">
+    <div class="card project-info">
+      <div class="card-body">
+        <div class="d-flex align-items-start gap-3">
+
+          <div class="project-icon">
+            <i class="ri-information-line"></i>
+          </div>
+
+          <div>
+            <h5 class="fw-semibold mb-2">
+              Tentang Depok FacilityMap
+            </h5>
+
+            <p class="text-muted mb-0">
+              Depok FacilityMap merupakan aplikasi WebGIS untuk
+              menampilkan informasi dan persebaran fasilitas umum
+              di Kota Depok berdasarkan kategori dan wilayah kecamatan.
+              Aplikasi ini menggunakan PostgreSQL/PostGIS untuk
+              analisis spasial, meliputi Spatial Query, Spatial Counting,
+              Buffer Analysis, dan Nearest Facility.
+            </p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- KARTU STATISTIK -->
+<div class="row g-4 mb-4">
+
+  <!-- TOTAL FASILITAS -->
+  <div class="col-xl-3 col-sm-6 col-12">
+    <div class="card stat-card stat-total h-100">
+      <div class="card-body">
+
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <span class="stat-label">Total Fasilitas</span>
+
+          <div class="stat-icon icon-total">
+            <i class="ri-map-pin-2-fill"></i>
+          </div>
+        </div>
+
+        <div class="stat-value" style="color: #7950ff;">
+          {{ total_fasilitas|default:0 }}
+        </div>
+
+        <div class="stat-description">
+          Hasil Spatial Counting
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- PENDIDIKAN -->
+  <div class="col-xl-3 col-sm-6 col-12">
+    <div class="card stat-card stat-education h-100">
+      <div class="card-body">
+
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <span class="stat-label">Pendidikan</span>
+
+          <div class="stat-icon icon-education">
+            <i class="ri-graduation-cap-fill"></i>
+          </div>
+        </div>
+
+        <div class="stat-value" style="color: #2563eb;">
+          {{ total_pendidikan|default:0 }}
+        </div>
+
+        <div class="stat-description">
+          Fasilitas pendidikan
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- KESEHATAN -->
+  <div class="col-xl-3 col-sm-6 col-12">
+    <div class="card stat-card stat-health h-100">
+      <div class="card-body">
+
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <span class="stat-label">Kesehatan</span>
+
+          <div class="stat-icon icon-health">
+            <i class="ri-hospital-fill"></i>
+          </div>
+        </div>
+
+        <div class="stat-value" style="color: #dc3545;">
+          {{ total_kesehatan|default:0 }}
+        </div>
+
+        <div class="stat-description">
+          Fasilitas kesehatan
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- TRANSPORTASI -->
+  <div class="col-xl-3 col-sm-6 col-12">
+    <div class="card stat-card stat-transport h-100">
+      <div class="card-body">
+
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <span class="stat-label">Transportasi</span>
+
+          <div class="stat-icon icon-transport">
+            <i class="ri-bus-fill"></i>
+          </div>
+        </div>
+
+        <div class="stat-value" style="color: #f59e0b;">
+          {{ total_transportasi|default:0 }}
+        </div>
+
+        <div class="stat-description">
+          Fasilitas transportasi
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- GRAFIK STATISTIK -->
+<div class="row g-4 mb-4">
+
+  <!-- GRAFIK DONUT KATEGORI -->
+  <div class="col-lg-5 col-12">
+    <div class="card dashboard-chart-card h-100">
+
+      <div class="card-header">
+        <h5 class="chart-title">
+          Fasilitas Berdasarkan Kategori
+        </h5>
+
+        <small class="text-muted">
+          Komposisi fasilitas umum Kota Depok
+        </small>
+      </div>
+
+      <div class="card-body d-flex align-items-center justify-content-center">
+        <div id="chartKategori"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- GRAFIK KECAMATAN -->
+  <div class="col-lg-7 col-12">
+    <div class="card dashboard-chart-card h-100">
+
+      <div class="card-header">
+        <h5 class="chart-title">
+          Fasilitas Berdasarkan Kecamatan
+        </h5>
+
+        <small class="text-muted">
+          Hasil Spatial Counting pada {{ total_kecamatan }} kecamatan
+        </small>
+      </div>
+
+      <div class="card-body">
+        <div id="chartKecamatan"></div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+
+<!-- TABEL SPATIAL COUNTING -->
+<div class="row mb-4">
+  <div class="col-12">
+    <div class="card recap-card">
+
+      <div class="card-header">
+        <h5 class="chart-title">
+          Rekapitulasi Fasilitas per Kecamatan
+        </h5>
+
+        <small class="text-muted">
+          Jumlah fasilitas berdasarkan kategori dan batas spasial kecamatan.
+        </small>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover recap-table">
+
+          <thead>
+            <tr>
+              <th>No.</th>
+              <th>Kecamatan</th>
+
+              <th>
+                <span class="category-dot dot-education"></span>
+                Pendidikan
+              </th>
+
+              <th>
+                <span class="category-dot dot-health"></span>
+                Kesehatan
+              </th>
+
+              <th>
+                <span class="category-dot dot-transport"></span>
+                Transportasi
+              </th>
+
+              <th>Total</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {% for item in data_kecamatan %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+
+              <td class="fw-semibold">
+                {{ item.district_name }}
+              </td>
+
+              <td style="color: #2563eb;">
+                {{ item.categories.Pendidikan|default:0 }}
+              </td>
+
+              <td style="color: #dc3545;">
+                {{ item.categories.Kesehatan|default:0 }}
+              </td>
+
+              <td style="color: #b45309;">
+                {{ item.categories.Transportasi|default:0 }}
+              </td>
+
+              <td class="fw-bold">
+                {{ item.total|default:0 }}
+              </td>
+            </tr>
+
+            {% empty %}
+            <tr>
+              <td colspan="6" class="text-center text-muted py-4">
+                Data kecamatan belum tersedia.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+
+          <tfoot>
+            <tr>
+              <td colspan="2">Total</td>
+
+              <td style="color: #2563eb;">
+                {{ total_pendidikan|default:0 }}
+              </td>
+
+              <td style="color: #dc3545;">
+                {{ total_kesehatan|default:0 }}
+              </td>
+
+              <td style="color: #b45309;">
+                {{ total_transportasi|default:0 }}
+              </td>
+
+              <td>{{ total_fasilitas|default:0 }}</td>
+            </tr>
+          </tfoot>
+
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- DATA DJANGO UNTUK JAVASCRIPT -->
+{{ data_kategori|json_script:"kategori-data" }}
+{{ data_kecamatan|json_script:"kecamatan-data" }}
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+<!-- LOAD APEXCHARTS SEBELUM MEMBUAT GRAFIK -->
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+
+<script>
+(function () {
+  function initDashboardCharts() {
+
+    const kategoriElement = document.getElementById("chartKategori");
+    const kecamatanElement = document.getElementById("chartKecamatan");
+
+    const kategoriData = document.getElementById("kategori-data");
+    const kecamatanData = document.getElementById("kecamatan-data");
+
+    if (!kategoriElement || !kecamatanElement) {
+      return;
+    }
+
+    // Periksa apakah ApexCharts berhasil dimuat
+    if (typeof ApexCharts === "undefined") {
+      kategoriElement.innerHTML =
+        '<div class="chart-message">Library grafik gagal dimuat. Periksa koneksi internet.</div>';
+
+      kecamatanElement.innerHTML =
+        '<div class="chart-message">Library grafik gagal dimuat. Periksa koneksi internet.</div>';
+
+      return;
+    }
+
+    // Membaca data JSON dari Django
+    let dataKategori = [];
+    let dataKecamatan = [];
+
+    try {
+      dataKategori = kategoriData
+        ? JSON.parse(kategoriData.textContent)
+        : [];
+
+      dataKecamatan = kecamatanData
+        ? JSON.parse(kecamatanData.textContent)
+        : [];
+
+      if (!Array.isArray(dataKategori)) {
+        dataKategori = [];
+      }
+
+      if (!Array.isArray(dataKecamatan)) {
+        dataKecamatan = [];
+      }
+
+    } catch (error) {
+      console.error("Gagal membaca data dashboard:", error);
+      return;
+    }
+
+    const categoryColors = {
+      Pendidikan: "#2563EB",
+      Kesehatan: "#DC3545",
+      Transportasi: "#F59E0B"
+    };
+
+    // ======================================
+    // 1. GRAFIK DONUT KATEGORI
+    // ======================================
+
+    const kategoriOptions = {
+      chart: {
+        type: "donut",
+        height: 340,
+        fontFamily: "inherit"
+      },
+
+      labels: dataKategori.map(item => item.name),
+
+      series: dataKategori.map(
+        item => Number(item.total) || 0
+      ),
+
+      colors: dataKategori.map(
+        item => categoryColors[item.name] || "#6B7280"
+      ),
+
+      plotOptions: {
+        pie: {
+          donut: {
+            size: "68%",
+
+            labels: {
+              show: true,
+
+              name: {
+                show: true
+              },
+
+              value: {
+                show: true,
+                formatter: function (value) {
+                  return Number(value).toLocaleString("id-ID");
+                }
+              },
+
+              total: {
+                show: true,
+                label: "Total Fasilitas",
+
+                formatter: function (w) {
+                  const total = w.globals.seriesTotals.reduce(
+                    (a, b) => a + b, 0
+                  );
+
+                  return total.toLocaleString("id-ID");
+                }
+              }
+            }
+          }
+        }
+      },
+
+      legend: {
+        position: "bottom",
+        fontSize: "13px"
+      },
+
+      dataLabels: {
+        enabled: true,
+
+        formatter: function (value) {
+          return value.toFixed(1) + "%";
+        }
+      },
+
+      tooltip: {
+        y: {
+          formatter: function (value) {
+            return value.toLocaleString("id-ID") + " fasilitas";
+          }
+        }
+      },
+
+      noData: {
+        text: "Data kategori belum tersedia"
+      },
+
+      responsive: [
+        {
+          breakpoint: 576,
+          options: {
+            chart: {
+              height: 300
+            }
+          }
+        }
+      ]
+    };
+
+    try {
+      const chartKategori = new ApexCharts(
+        kategoriElement,
+        kategoriOptions
+      );
+
+      chartKategori.render().catch(function (error) {
+        console.error("Gagal menampilkan grafik kategori:", error);
+      });
+
+    } catch (error) {
+      console.error("Error grafik kategori:", error);
+    }
+
+    // ======================================
+    // 2. GRAFIK BATANG PER KECAMATAN
+    // ======================================
+
+    const kecamatanOptions = {
+      chart: {
+        type: "bar",
+
+        height: Math.max(
+          420,
+          dataKecamatan.length * 38 + 100
+        ),
+
+        stacked: true,
+
+        fontFamily: "inherit",
+
+        toolbar: {
+          show: false
+        }
+      },
+
+      series: [
+        {
+          name: "Pendidikan",
+
+          data: dataKecamatan.map(
+            item => Number(item.categories?.Pendidikan) || 0
+          )
+        },
+
+        {
+          name: "Kesehatan",
+
+          data: dataKecamatan.map(
+            item => Number(item.categories?.Kesehatan) || 0
+          )
+        },
+
+        {
+          name: "Transportasi",
+
+          data: dataKecamatan.map(
+            item => Number(item.categories?.Transportasi) || 0
+          )
+        }
+      ],
+
+      xaxis: {
+        categories: dataKecamatan.map(
+          item => item.district_name
+        ),
+
+        min: 0,
+
+        title: {
+          text: "Jumlah Fasilitas"
+        }
+      },
+
+      plotOptions: {
+        bar: {
+          horizontal: true,
+          borderRadius: 3,
+          barHeight: "65%"
+        }
+      },
+
+      colors: [
+        "#2563EB",
+        "#DC3545",
+        "#F59E0B"
+      ],
+
+      dataLabels: {
+        enabled: false
+      },
+
+      legend: {
+        position: "bottom",
+        fontSize: "13px"
+      },
+
+      tooltip: {
+        y: {
+          formatter: function (value) {
+            return value.toLocaleString("id-ID") + " fasilitas";
+          }
+        }
+      },
+
+      grid: {
+        borderColor: "#e5e7eb"
+      },
+
+      noData: {
+        text: "Data kecamatan belum tersedia"
+      }
+    };
+
+    try {
+      const chartKecamatan = new ApexCharts(
+        kecamatanElement,
+        kecamatanOptions
+      );
+
+      chartKecamatan.render().catch(function (error) {
+        console.error("Gagal menampilkan grafik kecamatan:", error);
+      });
+
+    } catch (error) {
+      console.error("Error grafik kecamatan:", error);
+    }
+  }
+
+  // Jalankan saat DOM siap
+  if (document.readyState === "loading") {
+    document.addEventListener(
+      "DOMContentLoaded",
+      initDashboardCharts
+    );
+  } else {
+    initDashboardCharts();
+  }
+
+})();
+</script>
+
+{% endblock %}

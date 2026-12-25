@@ -1,0 +1,956 @@
+{% load static %}
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
+
+    <title>Login | Depok FacilityMap</title>
+
+    <!-- FAVICON -->
+    <link rel="icon"
+          type="image/png"
+          href="{% static 'img/logo/logo_bulat_Depok_FacilityMap.png' %}" />
+
+    <!-- REMIX ICON -->
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css" />
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #696cff;
+            --primary-dark: #5146d8;
+            --navy: #202a46;
+            --muted: #77839a;
+            --border: #dce2ec;
+        }
+
+        /* ================= BACKGROUND ================= */
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: var(--navy);
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 36px 24px;
+
+            position: relative;
+            isolation: isolate;
+
+            background:
+                radial-gradient(
+                    ellipse at 8% 12%,
+                    rgba(105, 108, 255, 0.2),
+                    transparent 38%
+                ),
+                radial-gradient(
+                    ellipse at 92% 85%,
+                    rgba(79, 151, 192, 0.18),
+                    transparent 35%
+                ),
+                #edf0f7;
+        }
+
+        /* Garis kontur dekoratif */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='360' viewBox='0 0 480 360'%3E%3Cg fill='none' stroke='%237c89b5' stroke-width='1.2' opacity='.32'%3E%3Cpath d='M-40 70 C40 5 95 15 145 80 S240 175 310 100 S420 10 520 65'/%3E%3Cpath d='M-40 90 C40 25 95 35 145 100 S240 195 310 120 S420 30 520 85'/%3E%3Cpath d='M-40 110 C40 45 95 55 145 120 S240 215 310 140 S420 50 520 105'/%3E%3Cpath d='M-40 130 C40 65 95 75 145 140 S240 235 310 160 S420 70 520 125'/%3E%3Cpath d='M-40 150 C40 85 95 95 145 160 S240 255 310 180 S420 90 520 145'/%3E%3Cpath d='M-40 170 C40 105 95 115 145 180 S240 275 310 200 S420 110 520 165'/%3E%3Cpath d='M-40 190 C40 125 95 135 145 200 S240 295 310 220 S420 130 520 185'/%3E%3C/g%3E%3C/svg%3E");
+
+            background-size: 480px 360px;
+            opacity: 0.7;
+        }
+
+        /* ================= MAIN LAYOUT ================= */
+
+        .login-shell {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 1120px;
+
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+
+            border-radius: 28px;
+            overflow: hidden;
+            background: #fff;
+
+            box-shadow: 0 24px 65px rgba(40, 48, 90, 0.14);
+        }
+
+        /* ================= MAP PANEL ================= */
+
+        .map-panel {
+            position: relative;
+            overflow: hidden;
+            min-height: 640px;
+            padding: 40px;
+            background: #202b50;
+            color: #fff;
+
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .map-art {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .map-panel::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+
+            background: linear-gradient(
+                180deg,
+                rgba(24, 34, 66, 0.65),
+                rgba(24, 34, 66, 0.12) 30%,
+                transparent 48%,
+                rgba(24, 34, 66, 0.97) 100%
+            );
+
+            pointer-events: none;
+        }
+
+        /* ================= LOGO BRAND ================= */
+
+        .brand {
+            position: relative;
+            z-index: 2;
+
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+
+            width: fit-content;
+            max-width: 100%;
+        }
+
+        .brand-logo {
+            display: block;
+
+            width: 260px;
+            max-width: 100%;
+            height: 100px;
+
+            object-fit: contain;
+            object-position: left center;
+        }
+
+        /* ================= MAP COMPASS ================= */
+
+        .compass {
+            position: absolute;
+            top: 145px;
+            right: 28px;
+            z-index: 1;
+
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+
+            font-size: 11px;
+            color: #fff;
+        }
+
+        .compass i {
+            font-size: 28px;
+        }
+
+        /* ================= MAP CAPTION ================= */
+
+        .map-caption {
+            position: relative;
+            z-index: 1;
+            padding-top: 300px;
+        }
+
+        .location-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+
+            padding: 7px 12px;
+            border-radius: 30px;
+
+            background: rgba(255, 255, 255, 0.13);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+
+            color: #e1e7ff;
+            font-size: 12px;
+        }
+
+        .map-caption h1 {
+            font-size: clamp(32px, 3vw, 43px);
+            line-height: 1.13;
+            letter-spacing: -1.4px;
+            margin: 17px 0 12px;
+        }
+
+        .map-caption h1 span {
+            color: #b4b1ff;
+        }
+
+        .map-caption p {
+            font-size: 15px;
+            line-height: 1.65;
+            color: #d0d9ed;
+            margin: 0;
+            max-width: 440px;
+        }
+
+        /* ================= LOGIN FORM ================= */
+
+        .form-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 52px 48px;
+            background: #fff;
+
+            animation: form-appear 0.65s ease-out both;
+        }
+
+        .form-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 16px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            background: #eeedff;
+            color: var(--primary);
+            font-size: 26px;
+            margin-bottom: 22px;
+        }
+
+        .form-panel h2 {
+            font-size: 32px;
+            letter-spacing: -1px;
+            margin: 0 0 8px;
+        }
+
+        .description {
+            color: var(--muted);
+            font-size: 15px;
+            line-height: 1.6;
+            margin: 0 0 30px;
+        }
+
+        .field {
+            margin-bottom: 20px;
+        }
+
+        .field label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 9px;
+        }
+
+        .input-wrap {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+
+            min-height: 52px;
+            padding: 0 14px;
+
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: #f7f8fc;
+
+            transition: 0.2s ease;
+        }
+
+        .input-wrap:focus-within {
+            background: #fff;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(105, 108, 255, 0.12);
+        }
+
+        .input-wrap > i {
+            font-size: 20px;
+            color: #8995ab;
+        }
+
+        .input-wrap input {
+            width: 100%;
+            min-width: 0;
+            height: 50px;
+
+            font-family: inherit;
+            font-size: 15px;
+            color: var(--navy);
+
+            border: none;
+            outline: none;
+            background: transparent;
+        }
+
+        .input-wrap input::placeholder {
+            color: #9aa4b6;
+        }
+
+        .toggle-password {
+            border: none;
+            background: transparent;
+            color: #8995ab;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px;
+
+            display: flex;
+            align-items: center;
+        }
+
+        .login-button {
+            width: 100%;
+            min-height: 52px;
+            margin-top: 6px;
+
+            border: none;
+            border-radius: 12px;
+
+            background: var(--primary);
+            color: #fff;
+
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+
+            box-shadow: 0 7px 18px rgba(105, 108, 255, 0.25);
+
+            transition:
+                background 0.2s,
+                transform 0.2s;
+        }
+
+        .login-button:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .error-message {
+            background: #fff0f2;
+            color: #b42336;
+            border: 1px solid #ffd5dc;
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .form-footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e8eaf2;
+
+            color: var(--muted);
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .form-footer i {
+            color: var(--primary);
+            margin-right: 4px;
+        }
+
+        /* ================= ANIMATION ================= */
+
+        .main-map-pin {
+            animation: pin-float 3s ease-in-out infinite;
+        }
+
+        @keyframes pin-float {
+            0%, 100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+
+        .main-map-pin > circle:first-child {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: pin-pulse 2.5s ease-in-out infinite;
+        }
+
+        @keyframes pin-pulse {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 0.15;
+            }
+
+            50% {
+                transform: scale(1.2);
+                opacity: 0.28;
+            }
+        }
+
+        @keyframes form-appear {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ================= RESPONSIVE ================= */
+
+        @media (max-width: 800px) {
+
+            .login-shell {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .map-panel {
+                padding: 26px;
+            }
+
+            .form-panel {
+                padding: 32px 26px;
+            }
+
+            .brand-logo {
+                width: 210px;
+                height: 85px;
+            }
+        }
+
+        @media (max-width: 680px) {
+
+            body {
+                padding: 18px 14px;
+            }
+
+            .login-shell {
+                max-width: 440px;
+                grid-template-columns: 1fr;
+                border-radius: 22px;
+            }
+
+            .map-panel {
+                min-height: auto;
+                padding: 20px 24px;
+                align-items: center;
+            }
+
+            .map-art {
+                opacity: 0.35;
+            }
+
+            .brand {
+                justify-content: center;
+            }
+
+            .brand-logo {
+                width: 220px;
+                height: 80px;
+                object-position: center;
+            }
+
+            .map-caption,
+            .compass {
+                display: none;
+            }
+
+            .form-panel {
+                padding: 30px 24px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            .main-map-pin,
+            .main-map-pin > circle:first-child,
+            .form-panel {
+                animation: none;
+            }
+
+            .login-button,
+            .input-wrap {
+                transition: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="login-shell">
+
+        <!-- ================= PANEL ILUSTRASI PETA ================= -->
+
+        <section class="map-panel">
+
+            <svg
+                class="map-art"
+                viewBox="0 0 600 700"
+                preserveAspectRatio="xMidYMid slice"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+            >
+                <defs>
+                    <pattern
+                        id="grid"
+                        width="32"
+                        height="32"
+                        patternUnits="userSpaceOnUse"
+                    >
+                        <path
+                            d="M32 0 L0 0 0 32"
+                            fill="none"
+                            stroke="#8795bc"
+                            stroke-width="1"
+                            opacity=".18"
+                        />
+                    </pattern>
+
+                    <filter id="pinShadow">
+                        <feDropShadow
+                            dx="0"
+                            dy="5"
+                            stdDeviation="5"
+                            flood-opacity=".3"
+                        />
+                    </filter>
+                </defs>
+
+                <!-- Dasar peta -->
+                <rect width="600" height="700" fill="#26355c" />
+                <rect width="600" height="700" fill="url(#grid)" />
+
+                <!-- Area wilayah -->
+                <path
+                    d="M0 160 L130 105 L250 175
+                       L190 285 L55 310 L0 260 Z"
+                    fill="#344c70"
+                />
+
+                <path
+                    d="M345 80 L600 120 L600 270
+                       L470 300 L330 210 Z"
+                    fill="#374b79"
+                />
+
+                <path
+                    d="M80 390 L230 310 L310 430
+                       L210 540 L40 490 Z"
+                    fill="#304c66"
+                />
+
+                <path
+                    d="M380 390 L600 330 L600 540
+                       L440 570 L330 480 Z"
+                    fill="#354677"
+                />
+
+                <!-- Sungai -->
+                <path
+                    d="M310 -20
+                       C220 80 380 140 310 240
+                       S200 360 300 440
+                       S410 560 330 730"
+                    fill="none"
+                    stroke="#4384ac"
+                    stroke-width="23"
+                    opacity=".65"
+                />
+
+                <!-- Jalan utama -->
+                <g fill="none" stroke-linecap="round">
+
+                    <path
+                        d="M-40 350 L160 270 L320 300
+                           L490 180 L650 200"
+                        stroke="#7184ac"
+                        stroke-width="13"
+                    />
+
+                    <path
+                        d="M-40 350 L160 270 L320 300
+                           L490 180 L650 200"
+                        stroke="#a3b2d4"
+                        stroke-width="3"
+                    />
+
+                    <path
+                        d="M120 -30 L180 160 L160 270
+                           L250 430 L190 710"
+                        stroke="#65799e"
+                        stroke-width="11"
+                    />
+
+                    <path
+                        d="M120 -30 L180 160 L160 270
+                           L250 430 L190 710"
+                        stroke="#9aabca"
+                        stroke-width="2"
+                    />
+
+                    <path
+                        d="M-20 520 L180 470 L370 380
+                           L630 420"
+                        stroke="#65799e"
+                        stroke-width="10"
+                    />
+
+                    <path
+                        d="M420 -20 L390 130 L490 180
+                           L450 330 L520 560 L490 720"
+                        stroke="#65799e"
+                        stroke-width="9"
+                    />
+
+                </g>
+
+                <!-- Jalan kecil -->
+                <g
+                    fill="none"
+                    stroke="#8193b5"
+                    stroke-width="4"
+                    opacity=".65"
+                >
+                    <path d="M0 190 L100 220 L160 270" />
+                    <path d="M60 0 L90 120 L180 160" />
+                    <path d="M180 160 L260 120 L300 30" />
+                    <path d="M320 300 L370 380 L420 480" />
+                    <path d="M490 180 L560 90 L620 70" />
+                    <path d="M0 420 L110 390 L160 270" />
+                    <path d="M250 430 L330 520 L420 480" />
+                    <path d="M370 380 L400 270 L490 180" />
+                    <path d="M80 500 L100 620 L190 710" />
+                    <path d="M520 560 L620 600" />
+                </g>
+
+                <!-- Jalur koneksi fasilitas -->
+                <path
+                    d="M160 270 L320 300 L490 180"
+                    fill="none"
+                    stroke="#b8b5ff"
+                    stroke-width="3"
+                    stroke-dasharray="7 8"
+                    opacity=".8"
+                />
+
+                <!-- Titik pendidikan -->
+                <g
+                    transform="translate(160 270)"
+                    filter="url(#pinShadow)"
+                >
+                    <circle r="29" fill="#8e8cff" opacity=".22" />
+                    <circle r="18" fill="#696cff" />
+
+                    <path
+                        d="M-10 -3 L0 -8 L10 -3 L0 2 Z
+                           M-6 1 V6 Q0 10 6 6 V1"
+                        fill="none"
+                        stroke="#fff"
+                        stroke-width="2.5"
+                        stroke-linejoin="round"
+                    />
+                </g>
+
+                <!-- Titik kesehatan -->
+                <g
+                    transform="translate(490 180)"
+                    filter="url(#pinShadow)"
+                >
+                    <circle r="27" fill="#ff839e" opacity=".2" />
+                    <circle r="17" fill="#ed6c8b" />
+
+                    <path
+                        d="M-4 -10 H4 V-4 H10 V4 H4 V10
+                           H-4 V4 H-10 V-4 H-4 Z"
+                        fill="#fff"
+                    />
+                </g>
+
+                <!-- Pin utama -->
+                <g
+                    transform="translate(320 300)"
+                    filter="url(#pinShadow)"
+                >
+                    <g class="main-map-pin">
+
+                        <circle
+                            r="55"
+                            fill="#a5a1ff"
+                            opacity=".15"
+                        />
+
+                        <circle
+                            r="38"
+                            fill="#a5a1ff"
+                            opacity=".2"
+                        />
+
+                        <path
+                            d="M0 12
+                               C-8 0 -24 -12 -24 -28
+                               A24 24 0 1 1 24 -28
+                               C24 -12 8 0 0 12 Z"
+                            fill="#a8a4ff"
+                        />
+
+                        <circle
+                            cx="0"
+                            cy="-28"
+                            r="9"
+                            fill="#fff"
+                        />
+
+                    </g>
+                </g>
+
+                <!-- Titik transportasi -->
+                <g transform="translate(370 380)">
+
+                    <circle r="17" fill="#f4b860" />
+
+                    <rect
+                        x="-8"
+                        y="-10"
+                        width="16"
+                        height="17"
+                        rx="4"
+                        fill="none"
+                        stroke="#fff"
+                        stroke-width="2"
+                    />
+
+                    <path
+                        d="M-8 -2 H8 M-5 7 L-8 11
+                           M5 7 L8 11"
+                        stroke="#fff"
+                        stroke-width="2"
+                    />
+
+                </g>
+
+            </svg>
+
+            <!-- ================= LOGO DEPOK FACILITYMAP ================= -->
+
+            <div class="brand">
+
+                <img
+                    src="{% static 'img/logo/logo_Depok_FacilityMap.png' %}"
+                    alt="Logo Depok FacilityMap"
+                    class="brand-logo"
+                />
+
+            </div>
+
+            <!-- Compass -->
+            <div class="compass">
+                <span>N</span>
+                <i class="ri ri-compass-3-line"></i>
+            </div>
+
+            <!-- Map Caption -->
+            <div class="map-caption">
+
+                <div class="location-label">
+                    <i class="ri ri-map-pin-line"></i>
+                    Kota Depok, Jawa Barat
+                </div>
+
+                <h1>
+                    Pemetaan Fasilitas
+                    <span>Umum Kota Depok.</span>
+                </h1>
+
+                <p>
+                    Visualisasi persebaran dan analisis spasial fasilitas
+                    pendidikan, kesehatan, dan transportasi dalam satu platform.
+                </p>
+
+            </div>
+
+        </section>
+
+        <!-- ================= PANEL LOGIN ================= -->
+
+        <section class="form-panel">
+
+            <div class="form-icon">
+                <i class="ri ri-user-3-line"></i>
+            </div>
+
+            <h2>Selamat Datang</h2>
+
+            <p class="description">
+                Masuk ke akun kamu untuk mengakses dashboard Depok FacilityMap.
+            </p>
+
+            {% if form.errors %}
+                <div class="error-message" role="alert">
+                    <i class="ri ri-error-warning-line"></i>
+                    Username atau password salah. Silakan coba kembali.
+                </div>
+            {% endif %}
+
+            <form method="post">
+
+                {% csrf_token %}
+
+                <!-- Username -->
+                <div class="field">
+
+                    <label for="id_username">
+                        Username
+                    </label>
+
+                    <div class="input-wrap">
+
+                        <i class="ri ri-user-line"></i>
+
+                        <input
+                            type="text"
+                            name="username"
+                            id="id_username"
+                            placeholder="Masukkan username"
+                            autocomplete="username"
+                            value="{{ form.username.value|default_if_none:'' }}"
+                            required
+                        />
+
+                    </div>
+
+                </div>
+
+                <!-- Password -->
+                <div class="field">
+
+                    <label for="id_password">
+                        Password
+                    </label>
+
+                    <div class="input-wrap">
+
+                        <i class="ri ri-lock-2-line"></i>
+
+                        <input
+                            type="password"
+                            name="password"
+                            id="id_password"
+                            placeholder="Masukkan password"
+                            autocomplete="current-password"
+                            required
+                        />
+
+                        <button
+                            type="button"
+                            class="toggle-password"
+                            id="togglePassword"
+                            aria-label="Tampilkan password"
+                            aria-pressed="false"
+                        >
+                            <i class="ri ri-eye-line"></i>
+                        </button>
+
+                    </div>
+
+                </div>
+
+                {% if next %}
+                    <input
+                        type="hidden"
+                        name="next"
+                        value="{{ next }}"
+                    />
+                {% endif %}
+
+                <!-- Login Button -->
+                <button type="submit" class="login-button">
+
+                    Masuk ke Dashboard
+
+                    <i class="ri ri-arrow-right-line"></i>
+
+                </button>
+
+            </form>
+
+            <!-- Footer -->
+            <div class="form-footer">
+
+                <i class="ri ri-shield-check-line"></i>
+
+                Depok FacilityMap · WebGIS
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- ================= JAVASCRIPT ================= -->
+
+    <script>
+        const passwordInput = document.getElementById("id_password");
+        const toggleButton = document.getElementById("togglePassword");
+
+        toggleButton.addEventListener("click", function () {
+
+            const showPassword = passwordInput.type === "password";
+
+            passwordInput.type = showPassword ? "text" : "password";
+
+            toggleButton.innerHTML = showPassword
+                ? '<i class="ri ri-eye-off-line"></i>'
+                : '<i class="ri ri-eye-line"></i>';
+
+            toggleButton.setAttribute(
+                "aria-label",
+                showPassword
+                    ? "Sembunyikan password"
+                    : "Tampilkan password"
+            );
+
+            toggleButton.setAttribute(
+                "aria-pressed",
+                String(showPassword)
+            );
+
+        });
+    </script>
+
+</body>
+</html>

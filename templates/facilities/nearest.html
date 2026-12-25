@@ -1,0 +1,343 @@
+{% extends 'base.html' %} {% load static %} {% block title %}Fasilitas Terdekat
+| Depok FacilityMap{% endblock %} {% block extra_css %}
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+<style>
+  #nearest-map {
+    width: 100%;
+    height: 550px;
+    border-radius: 8px;
+    z-index: 1;
+  }
+
+  .layout-page .container-p-y > h4,
+  .layout-page .container-p-y > p,
+  .layout-page .container-p-y > .card,
+  .layout-page .container-p-y > .row {
+    animation: nearestContentEntrance 650ms cubic-bezier(0.2, 0.65, 0.3, 1) both;
+  }
+
+  .layout-page .container-p-y > :nth-child(2) {
+    animation-delay: 60ms;
+  }
+
+  .layout-page .container-p-y > :nth-child(3) {
+    animation-delay: 120ms;
+  }
+
+  .layout-page .container-p-y > :nth-child(4) {
+    animation-delay: 180ms;
+  }
+
+  .layout-page .container-p-y > :nth-child(5) {
+    animation-delay: 240ms;
+  }
+
+  @keyframes nearestContentEntrance {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .layout-page .container-p-y > h4,
+    .layout-page .container-p-y > p,
+    .layout-page .container-p-y > .card,
+    .layout-page .container-p-y > .row {
+      animation: none;
+    }
+  }
+</style>
+{% endblock %} {% block content %}
+
+<h4 class="fw-bold mb-1">Fasilitas Terdekat</h4>
+
+<p class="text-muted mb-4">
+  Temukan fasilitas umum terdekat berdasarkan titik lokasi yang dipilih pada
+  peta.
+</p>
+
+<!-- Pengaturan -->
+<div class="card mb-4">
+  <div class="card-body">
+    <h5 class="card-title">Pengaturan Pencarian</h5>
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label"> Kategori Fasilitas </label>
+
+        <select id="nearest-category" class="form-select">
+          <option value="">Pilih kategori</option>
+
+          {% for category in categories %}
+          <option value="{{ category.pk }}">{{ category.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-3 d-flex align-items-end">
+        <button id="find-btn" class="btn btn-primary w-100" type="button">
+          Cari Terdekat
+        </button>
+      </div>
+
+      <div class="col-md-3 d-flex align-items-end">
+        <button
+          id="reset-btn"
+          class="btn btn-outline-secondary w-100"
+          type="button"
+        >
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <p id="nearest-status" class="text-muted mt-3 mb-0">
+      Pilih kategori, lalu klik lokasi pada peta.
+    </p>
+  </div>
+</div>
+
+<!-- Hasil Pencarian -->
+<div class="row mb-4">
+  <div class="col-md-6 mb-3">
+    <div class="card h-100">
+      <div class="card-body">
+        <p class="text-muted mb-1">Fasilitas Terdekat</p>
+
+        <h5 id="nearest-name" class="mb-0">-</h5>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6 mb-3">
+    <div class="card h-100">
+      <div class="card-body">
+        <p class="text-muted mb-1">Jarak Garis Lurus</p>
+
+        <h3 id="nearest-distance" class="mb-0">-</h3>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Peta -->
+<div class="card">
+  <div class="card-body">
+    <h5 class="card-title">Peta Fasilitas Terdekat</h5>
+
+    <div id="nearest-map"></div>
+
+    <div class="d-flex flex-wrap gap-3 mt-3">
+      <span>
+        <span style="color: #2563eb">●</span>
+        Titik pilihan
+      </span>
+
+      <span>
+        <span style="color: #16a34a">●</span>
+        Fasilitas terdekat
+      </span>
+
+      <span>
+        <span style="color: #64748b">━</span>
+        Jarak garis lurus
+      </span>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+  const nearestMap = L.map("nearest-map").setView([-6.4025, 106.7942], 12);
+
+  // Basemap Esri World Street Map
+  L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+    {
+      attribution: "Tiles &copy; Esri",
+      maxZoom: 19,
+    },
+  ).addTo(nearestMap);
+
+  let selectedLocation = null;
+  let originMarker = null;
+  let resultLayer = L.layerGroup().addTo(nearestMap);
+
+  const categorySelect = document.getElementById("nearest-category");
+
+  const findBtn = document.getElementById("find-btn");
+
+  const resetBtn = document.getElementById("reset-btn");
+
+  const statusText = document.getElementById("nearest-status");
+
+  const nameResult = document.getElementById("nearest-name");
+
+  const distanceResult = document.getElementById("nearest-distance");
+
+  function clearResult() {
+    resultLayer.clearLayers();
+    nameResult.textContent = "-";
+    distanceResult.textContent = "-";
+  }
+
+  // Pilih titik pada peta
+  nearestMap.on("click", function (e) {
+    if (findBtn.disabled) return;
+
+    selectedLocation = e.latlng;
+
+    clearResult();
+
+    if (originMarker) {
+      nearestMap.removeLayer(originMarker);
+    }
+
+    originMarker = L.circleMarker(selectedLocation, {
+      radius: 8,
+      color: "#ffffff",
+      weight: 2,
+      fillColor: "#2563eb",
+      fillOpacity: 1,
+    }).addTo(nearestMap);
+
+    originMarker.bindPopup("Titik lokasi pilihan");
+
+    statusText.textContent = "Titik lokasi dipilih. Klik Cari Terdekat.";
+  });
+
+  // Cari fasilitas terdekat
+  findBtn.addEventListener("click", async function () {
+    const category = categorySelect.value;
+
+    if (!category) {
+      statusText.textContent = "Silakan pilih kategori fasilitas.";
+      return;
+    }
+
+    if (!selectedLocation) {
+      statusText.textContent = "Silakan klik lokasi pada peta terlebih dahulu.";
+      return;
+    }
+
+    const apiUrl = new URL(
+      "{% url 'nearest_facility_api' %}",
+      window.location.origin,
+    );
+
+    apiUrl.searchParams.set("category", category);
+    apiUrl.searchParams.set("lat", selectedLocation.lat);
+    apiUrl.searchParams.set("lng", selectedLocation.lng);
+
+    findBtn.disabled = true;
+    resetBtn.disabled = true;
+    categorySelect.disabled = true;
+
+    clearResult();
+
+    statusText.textContent = "Sedang mencari fasilitas terdekat...";
+
+    try {
+      const response = await fetch(apiUrl);
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Pencarian gagal.");
+      }
+
+      const facilityLocation = [data.latitude, data.longitude];
+
+      // Marker fasilitas terdekat
+      const facilityMarker = L.circleMarker(facilityLocation, {
+        radius: 9,
+        color: "#ffffff",
+        weight: 2,
+        fillColor: "#16a34a",
+        fillOpacity: 1,
+      }).addTo(resultLayer);
+
+      const popup = document.createElement("div");
+
+      const name = document.createElement("strong");
+      name.textContent = data.name;
+
+      const distance = document.createElement("p");
+      distance.textContent =
+        "Jarak: " + Number(data.distance).toLocaleString("id-ID") + " meter";
+
+      popup.appendChild(name);
+      popup.appendChild(distance);
+
+      facilityMarker.bindPopup(popup);
+
+      // Garis penghubung
+      const line = L.polyline([selectedLocation, facilityLocation], {
+        color: "#64748b",
+        weight: 3,
+        dashArray: "7, 7",
+      }).addTo(resultLayer);
+
+      // Zoom ke kedua titik
+      nearestMap.fitBounds(line.getBounds(), {
+        padding: [50, 50],
+        maxZoom: 16,
+      });
+
+      // Tampilkan hasil
+      nameResult.textContent = data.name;
+
+      distanceResult.textContent =
+        Number(data.distance).toLocaleString("id-ID") + " m";
+
+      statusText.textContent =
+        "Pencarian berhasil. Fasilitas terdekat ditemukan.";
+    } catch (error) {
+      console.error(error);
+
+      statusText.textContent = error.message || "Terjadi kesalahan pencarian.";
+    } finally {
+      findBtn.disabled = false;
+      resetBtn.disabled = false;
+      categorySelect.disabled = false;
+    }
+  });
+
+  // Reset pencarian
+  resetBtn.addEventListener("click", function () {
+    clearResult();
+
+    if (originMarker) {
+      nearestMap.removeLayer(originMarker);
+      originMarker = null;
+    }
+
+    selectedLocation = null;
+    categorySelect.value = "";
+
+    nearestMap.setView([-6.4025, 106.7942], 12);
+
+    statusText.textContent = "Pilih kategori, lalu klik lokasi pada peta.";
+  });
+
+  // Hapus hasil lama jika kategori berubah
+  categorySelect.addEventListener("change", function () {
+    clearResult();
+
+    statusText.textContent = selectedLocation
+      ? "Kategori dipilih. Klik Cari Terdekat."
+      : "Klik lokasi pada peta terlebih dahulu.";
+  });
+</script>
+
+{% endblock %}

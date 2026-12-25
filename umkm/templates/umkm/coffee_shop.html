@@ -1,0 +1,1475 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}
+UMKM Coffee Shop | Depok FacilityMap
+{% endblock %}
+
+{% block extra_css %}
+
+<link rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+    /* PETA */
+    #coffeeMap {
+        width: 100%;
+        height: 500px;
+        border-radius: 10px;
+        z-index: 1;
+    }
+
+    .coffee-marker {
+        background: #8b5e3c;
+        color: white;
+        width: 34px;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid white;
+        border-radius: 50%;
+        font-size: 18px;
+        box-shadow: 0 2px 6px rgba(0,0,0,.3);
+    }
+
+    .coffee-header-icon {
+        width: 46px;
+        height: 46px;
+        background: #f2e5d9;
+        color: #8b5e3c;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+    }
+
+    .coffee-popup {
+        min-width: 190px;
+        font-size: 13px;
+        line-height: 1.7;
+    }
+
+    .coffee-popup h6 {
+        color: #8b5e3c;
+        font-size: 15px;
+        font-weight: 700;
+        margin-bottom: 8px;
+    }
+
+    /* TABEL */
+    .coffee-table th {
+        background-color: #f5f5f9;
+        color: #566a7f;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .coffee-table td {
+        vertical-align: middle;
+        font-size: 14px;
+    }
+
+    .coffee-table tbody tr:hover {
+        background: rgba(139,94,60,.06);
+    }
+
+    .coffee-table th:first-child,
+    .coffee-table td:first-child {
+        text-align: center;
+    }
+
+    /* FILTER */
+    .filter-label {
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    /* TOMBOL AKSI */
+    .coffee-actions {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: nowrap;
+    }
+
+    .coffee-actions .btn {
+        white-space: nowrap;
+        padding: 5px 10px;
+    }
+
+    /* PAGINATION */
+    .coffee-pagination {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    /* MODAL KONFIRMASI HAPUS */
+    .coffee-delete-dialog {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: calc(100% - 32px);
+        max-width: 420px;
+        max-height: 90vh;
+        overflow-y: auto;
+        margin: 0;
+        padding: 0;
+        border: none;
+        border-radius: 18px;
+        background: #ffffff;
+        color: #566a7f;
+        box-shadow: 0 15px 50px rgba(0,0,0,.2);
+    }
+
+    .coffee-delete-dialog::backdrop {
+        background: rgba(35,40,55,.55);
+    }
+
+    .coffee-delete-dialog[open] {
+        animation: coffeeDeleteShow 180ms ease-out;
+    }
+
+    @keyframes coffeeDeleteShow {
+        from {
+            opacity: 0;
+            transform: translate(-50%, -46%);
+        }
+
+        to {
+            opacity: 1;
+            transform: translate(-50%, -50%);
+        }
+    }
+
+    .coffee-delete-content {
+        padding: 28px;
+        text-align: center;
+    }
+
+    .coffee-delete-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 72px;
+        height: 72px;
+        margin: 0 auto 18px;
+        border-radius: 50%;
+        background: #fee2e2;
+        color: #dc2626;
+    }
+
+    .coffee-delete-icon svg {
+        display: block;
+        width: 36px;
+        height: 36px;
+        flex-shrink: 0;
+        stroke: currentColor;
+    }
+
+    .coffee-delete-title {
+        font-size: 21px;
+        font-weight: 700;
+        margin-bottom: 12px;
+        color: #384551;
+    }
+
+    .coffee-delete-description {
+        font-size: 14px;
+        line-height: 1.6;
+        margin-bottom: 12px;
+    }
+
+    .coffee-delete-name {
+        background: #fff1f2;
+        border: 1px solid #fecdd3;
+        border-radius: 8px;
+        padding: 10px 14px;
+        color: #be123c;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+        margin-bottom: 14px;
+    }
+
+    .coffee-delete-warning {
+        font-size: 12px;
+        color: #697a8d;
+        margin-bottom: 22px;
+    }
+
+    .coffee-delete-actions {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    .coffee-delete-actions form {
+        margin: 0;
+    }
+
+    .coffee-delete-actions svg {
+        vertical-align: -3px;
+        margin-right: 4px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .coffee-delete-dialog[open] {
+            animation: none;
+        }
+    }
+
+    @media (max-width: 768px) {
+        #coffeeMap {
+            height: 380px;
+        }
+
+        .coffee-delete-content {
+            padding: 20px;
+        }
+    }
+</style>
+
+{% endblock %}
+
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <!-- HEADER -->
+    <div class="d-flex flex-wrap align-items-center
+                justify-content-between gap-3 mb-4">
+
+        <div class="d-flex align-items-center gap-3">
+
+            <div class="coffee-header-icon">
+                <i class="ri-cup-line"></i>
+            </div>
+
+            <div>
+                <h4 class="fw-bold mb-1">
+                    UMKM Coffee Shop
+                </h4>
+
+                <p class="text-muted mb-0">
+                    Persebaran Coffee Shop di Kota Depok
+                </p>
+            </div>
+
+        </div>
+
+        {% if request.user.is_staff %}
+
+        <a href="{% url 'umkm:coffeeshop_create' %}"
+           class="btn btn-primary">
+
+            <i class="ri-add-line me-1"></i>
+            Tambah Coffee Shop
+
+        </a>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- NOTIFIKASI -->
+    {% if messages %}
+        {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-{{ message.tags|default:'info' }}{% endif %}"
+             role="alert">
+            {{ message }}
+        </div>
+        {% endfor %}
+    {% endif %}
+
+
+    <!-- FILTER -->
+    <div class="card mb-4">
+
+        <div class="card-header border-bottom">
+
+            <h5 class="mb-0">
+                <i class="ri-filter-3-line me-2"></i>
+                Filter Coffee Shop
+            </h5>
+
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <!-- SEARCH -->
+                <div class="col-lg-3 col-md-6">
+
+                    <label for="searchCoffee"
+                           class="form-label filter-label">
+                        Cari Coffee Shop
+                    </label>
+
+                    <div class="input-group">
+
+                        <span class="input-group-text">
+                            <i class="ri-search-line"></i>
+                        </span>
+
+                        <input type="text"
+                               id="searchCoffee"
+                               class="form-control"
+                               placeholder="Nama coffee shop...">
+
+                    </div>
+
+                </div>
+
+                <!-- KECAMATAN -->
+                <div class="col-lg-3 col-md-6">
+
+                    <label for="districtFilter"
+                           class="form-label filter-label">
+                        Kecamatan
+                    </label>
+
+                    <select id="districtFilter"
+                            class="form-select">
+
+                        <option value="">
+                            Semua Kecamatan
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <!-- FRANCHISE -->
+                <div class="col-lg-3 col-md-6">
+
+                    <label for="franchiseFilter"
+                           class="form-label filter-label">
+                        Franchise
+                    </label>
+
+                    <select id="franchiseFilter"
+                            class="form-select">
+
+                        <option value="">
+                            Semua Franchise
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <!-- HARGA -->
+                <div class="col-lg-3 col-md-6">
+
+                    <label for="priceFilter"
+                           class="form-label filter-label">
+                        Rentang Harga
+                    </label>
+
+                    <select id="priceFilter"
+                            class="form-select">
+
+                        <option value="">
+                            Semua Harga
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <!-- RESET -->
+                <div class="col-12">
+
+                    <button type="button"
+                            id="resetFilter"
+                            class="btn btn-outline-secondary btn-sm">
+
+                        <i class="ri-refresh-line me-1"></i>
+                        Reset Filter
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- PETA COFFEE SHOP -->
+    <div class="card mb-4">
+
+        <div class="card-header border-bottom">
+
+            <div class="d-flex flex-wrap
+                        justify-content-between align-items-center">
+
+                <h5 class="mb-0">
+                    <i class="ri-map-2-line me-2"></i>
+                    Peta Persebaran Coffee Shop
+                </h5>
+
+                <span class="badge bg-label-primary"
+                      id="mapCount">
+                    0 Coffee Shop
+                </span>
+
+            </div>
+
+        </div>
+
+        <div class="card-body">
+
+            <div id="coffeeMap"></div>
+
+            <small class="text-muted d-block mt-2"
+                   id="coordinateInfo">
+            </small>
+
+        </div>
+
+    </div>
+
+
+    <!-- TABEL COFFEE SHOP -->
+    <div class="card mb-4">
+
+        <div class="card-header border-bottom">
+
+            <div class="d-flex flex-wrap
+                        justify-content-between align-items-center gap-2">
+
+                <h5 class="mb-0">
+                    <i class="ri-table-line me-2"></i>
+                    Daftar Coffee Shop
+                </h5>
+
+                <span class="badge bg-label-info"
+                      id="tableCount">
+                    0 Data
+                </span>
+
+            </div>
+
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover coffee-table mb-0">
+
+                <thead>
+
+                    <tr>
+
+                        <th>No.</th>
+                        <th>Nama Coffee Shop</th>
+                        <th>Kecamatan</th>
+                        <th>Franchise</th>
+                        <th>Rating</th>
+                        <th>Ulasan</th>
+                        <th>Rentang Harga</th>
+                        <th>Jenis Jalan</th>
+                        <th>Online Order</th>
+
+                        {% if request.user.is_staff %}
+
+                        <th>Aksi</th>
+
+                        {% endif %}
+
+                    </tr>
+
+                </thead>
+
+                <tbody id="coffeeTableBody">
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <!-- PAGINATION -->
+        <div class="card-body border-top">
+
+            <div class="d-flex flex-wrap
+                        justify-content-between
+                        align-items-center gap-3">
+
+                <small class="text-muted"
+                       id="paginationInfo">
+                </small>
+
+                <div class="coffee-pagination"
+                     id="paginationButtons">
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- MODAL KONFIRMASI HAPUS -->
+{% if request.user.is_staff %}
+
+<dialog id="deleteCoffeeShopModal"
+        class="coffee-delete-dialog"
+        aria-labelledby="deleteCoffeeShopLabel"
+        aria-describedby="deleteCoffeeShopDescription">
+
+    <div class="coffee-delete-content">
+
+        <!-- IKON SVG -->
+        <div class="coffee-delete-icon">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="36"
+                 height="36"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+
+                <path d="M3 6h18"/>
+                <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/>
+                <path d="M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14"/>
+                <path d="M10 10v7"/>
+                <path d="M14 10v7"/>
+
+            </svg>
+
+        </div>
+
+        <!-- JUDUL -->
+        <h5 class="coffee-delete-title"
+            id="deleteCoffeeShopLabel">
+            Hapus Coffee Shop?
+        </h5>
+
+        <!-- DESKRIPSI -->
+        <p class="coffee-delete-description"
+           id="deleteCoffeeShopDescription">
+
+            Apakah kamu yakin ingin menghapus
+            coffee shop berikut?
+
+        </p>
+
+        <!-- NAMA COFFEE SHOP -->
+        <div class="coffee-delete-name"
+             id="deleteShopName">
+        </div>
+
+        <p class="coffee-delete-warning">
+            Data yang telah dihapus tidak dapat dikembalikan.
+        </p>
+
+        <!-- TOMBOL MODAL -->
+        <div class="coffee-delete-actions">
+
+            <button type="button"
+                    id="cancelDeleteCoffee"
+                    class="btn btn-outline-secondary"
+                    autofocus>
+                Batal
+            </button>
+
+            <form method="POST"
+                  id="deleteCoffeeShopForm">
+
+                {% csrf_token %}
+
+                <button type="submit"
+                        class="btn btn-danger">
+
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         width="16"
+                         height="16"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true">
+
+                        <path d="M3 6h18"/>
+                        <path d="M8 6V4h8v2"/>
+                        <path d="M5 6l1 15h12l1-15"/>
+                        <path d="M10 10v7"/>
+                        <path d="M14 10v7"/>
+
+                    </svg>
+
+                    Ya, Hapus
+
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</dialog>
+
+{% endif %}
+
+
+<!-- DATA DARI DJANGO -->
+{{ shop_data|json_script:"coffee-shop-data" }}
+
+
+<!-- LEAFLET -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+</script>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const shops = JSON.parse(
+        document.getElementById(
+            "coffee-shop-data"
+        ).textContent
+    );
+
+    const isAdmin = {{ request.user.is_staff|yesno:"true,false" }};
+
+    const searchInput = document.getElementById(
+        "searchCoffee"
+    );
+
+    const districtFilter = document.getElementById(
+        "districtFilter"
+    );
+
+    const franchiseFilter = document.getElementById(
+        "franchiseFilter"
+    );
+
+    const priceFilter = document.getElementById(
+        "priceFilter"
+    );
+
+    const tableBody = document.getElementById(
+        "coffeeTableBody"
+    );
+
+    const paginationButtons = document.getElementById(
+        "paginationButtons"
+    );
+
+    const paginationInfo = document.getElementById(
+        "paginationInfo"
+    );
+
+    const deleteModal = document.getElementById(
+        "deleteCoffeeShopModal"
+    );
+
+    const deleteForm = document.getElementById(
+        "deleteCoffeeShopForm"
+    );
+
+    const deleteShopName = document.getElementById(
+        "deleteShopName"
+    );
+
+    const cancelDelete = document.getElementById(
+        "cancelDeleteCoffee"
+    );
+
+    let currentPage = 1;
+
+    const rowsPerPage = 10;
+
+    let filteredShops = [...shops];
+
+
+    // =====================================
+    // AMANKAN TEKS UNTUK TABEL DAN POPUP
+    // =====================================
+
+    function escapeHTML(value) {
+
+        const div = document.createElement("div");
+
+        div.textContent = value ?? "";
+
+        return div.innerHTML;
+
+    }
+
+
+    function normalize(value) {
+
+        return String(value ?? "")
+            .trim()
+            .toLowerCase();
+
+    }
+
+
+    function displayValue(value) {
+
+        if (
+            value === null ||
+            value === undefined ||
+            value === ""
+        ) {
+            return "-";
+        }
+
+        return escapeHTML(value);
+
+    }
+
+
+    // =====================================
+    // MODAL KONFIRMASI HAPUS
+    // =====================================
+
+    function openDeleteModal(shop) {
+
+        if (!deleteModal || !shop.delete_url) {
+            return;
+        }
+
+        deleteShopName.textContent = shop.name;
+
+        deleteForm.action = shop.delete_url;
+
+        if (!deleteModal.open) {
+            deleteModal.showModal();
+        }
+
+    }
+
+
+    if (deleteModal && cancelDelete) {
+
+        // Tombol Batal
+        cancelDelete.addEventListener(
+            "click",
+            function () {
+
+                deleteModal.close();
+
+            }
+        );
+
+
+        // Klik di luar modal
+        deleteModal.addEventListener(
+            "click",
+            function (event) {
+
+                const rect =
+                    deleteModal.getBoundingClientRect();
+
+                const clickedOutside =
+                    event.clientX < rect.left ||
+                    event.clientX > rect.right ||
+                    event.clientY < rect.top ||
+                    event.clientY > rect.bottom;
+
+                if (
+                    event.target === deleteModal &&
+                    clickedOutside
+                ) {
+
+                    deleteModal.close();
+
+                }
+
+            }
+        );
+
+
+        // Bersihkan form setelah modal ditutup
+        deleteModal.addEventListener(
+            "close",
+            function () {
+
+                deleteForm.removeAttribute("action");
+
+                deleteShopName.textContent = "";
+
+            }
+        );
+
+    }
+
+
+    // =====================================
+    // INISIALISASI PETA DEPOK
+    // =====================================
+
+    const depokCenter = [-6.4025, 106.7942];
+
+    const depokZoom = 13;
+
+    const map = L.map("coffeeMap").setView(
+        depokCenter,
+        depokZoom
+    );
+
+    L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+        {
+            attribution: "Tiles &copy; Esri",
+            maxZoom: 19
+        }
+    ).addTo(map);
+
+    const markerLayer = L.layerGroup().addTo(map);
+
+
+    // =====================================
+    // BATAS KOORDINAT AREA DEPOK
+    // Batas persegi perkiraan
+    // =====================================
+
+    const depokArea = {
+
+        minLat: -6.50,
+        maxLat: -6.30,
+
+        minLon: 106.70,
+        maxLon: 106.90
+
+    };
+
+
+    function isValidDepokCoordinate(lat, lon) {
+
+        return (
+            Number.isFinite(lat) &&
+            Number.isFinite(lon) &&
+            lat >= depokArea.minLat &&
+            lat <= depokArea.maxLat &&
+            lon >= depokArea.minLon &&
+            lon <= depokArea.maxLon
+        );
+
+    }
+
+
+    // =====================================
+    // ICON COFFEE SHOP
+    // =====================================
+
+    const coffeeIcon = L.divIcon({
+
+        className: "",
+
+        html: `
+            <div class="coffee-marker">
+                <i class="ri-cup-line"></i>
+            </div>
+        `,
+
+        iconSize: [34, 34],
+
+        iconAnchor: [17, 17],
+
+        popupAnchor: [0, -18]
+
+    });
+
+
+    // =====================================
+    // TAMPILKAN MARKER
+    // =====================================
+
+    function renderMarkers(data) {
+
+        markerLayer.clearLayers();
+
+        const bounds = [];
+
+        let skippedCount = 0;
+
+        data.forEach(function (shop) {
+
+            // Lewati data tanpa koordinat
+            if (
+                shop.lat === null ||
+                shop.lon === null ||
+                shop.lat === undefined ||
+                shop.lon === undefined ||
+                shop.lat === "" ||
+                shop.lon === ""
+            ) {
+
+                skippedCount++;
+
+                return;
+
+            }
+
+            const lat = Number(shop.lat);
+
+            const lon = Number(shop.lon);
+
+
+            // Lewati koordinat di luar area perkiraan Depok
+            if (!isValidDepokCoordinate(lat, lon)) {
+
+                skippedCount++;
+
+                console.warn(
+                    "Koordinat di luar area Depok:",
+                    shop.name,
+                    lat,
+                    lon
+                );
+
+                return;
+
+            }
+
+
+            const marker = L.marker(
+                [lat, lon],
+                { icon: coffeeIcon }
+            );
+
+
+            // POPUP DETAIL COFFEE SHOP
+            const popup = `
+                <div class="coffee-popup">
+
+                    <h6>
+                        <i class="ri-cup-line"></i>
+                        ${displayValue(shop.name)}
+                    </h6>
+
+                    <hr>
+
+                    <b>Kecamatan:</b>
+                    ${displayValue(shop.district)}
+                    <br>
+
+                    <b>Franchise:</b>
+                    ${displayValue(shop.franchise)}
+                    <br>
+
+                    <b>Rating:</b>
+                    ${displayValue(shop.rating)}
+                    <br>
+
+                    <b>Jumlah Ulasan:</b>
+                    ${displayValue(shop.review_count)}
+                    <br>
+
+                    <b>Harga:</b>
+                    ${displayValue(shop.price_range)}
+                    <br>
+
+                    <b>Jenis Jalan:</b>
+                    ${displayValue(shop.road_type)}
+                    <br>
+
+                    <b>Online Order:</b>
+                    ${shop.online_order ? "Ya" : "Tidak"}
+
+                </div>
+            `;
+
+            marker.bindPopup(popup);
+
+            markerLayer.addLayer(marker);
+
+            bounds.push([lat, lon]);
+
+        });
+
+
+        // ZOOM OTOMATIS
+        if (bounds.length > 0) {
+
+            map.fitBounds(bounds, {
+                padding: [35, 35],
+                maxZoom: 15
+            });
+
+        } else {
+
+            map.setView(
+                depokCenter,
+                depokZoom
+            );
+
+        }
+
+
+        // JUMLAH MARKER
+        document.getElementById(
+            "mapCount"
+        ).textContent = bounds.length + " Coffee Shop";
+
+
+        // INFORMASI KOORDINAT
+        const coordinateInfo = document.getElementById(
+            "coordinateInfo"
+        );
+
+        if (skippedCount > 0) {
+
+            coordinateInfo.textContent =
+                skippedCount +
+                " data tidak ditampilkan pada peta karena " +
+                "koordinat kosong atau di luar area perkiraan Depok.";
+
+        } else {
+
+            coordinateInfo.textContent = "";
+
+        }
+
+    }
+
+
+    // =====================================
+    // ISI PILIHAN FILTER OTOMATIS
+    // =====================================
+
+    function populateFilter(element, field) {
+
+        const values = [
+
+            ...new Set(
+
+                shops
+                    .map(shop =>
+                        String(shop[field] ?? "").trim()
+                    )
+                    .filter(value => value !== "")
+
+            )
+
+        ];
+
+        values.sort(function (a, b) {
+
+            return a.localeCompare(
+                b,
+                "id",
+                { numeric: true }
+            );
+
+        });
+
+        values.forEach(function (value) {
+
+            const option = document.createElement("option");
+
+            option.value = value;
+
+            option.textContent = value;
+
+            element.appendChild(option);
+
+        });
+
+    }
+
+
+    populateFilter(districtFilter, "district");
+
+    populateFilter(franchiseFilter, "franchise");
+
+    populateFilter(priceFilter, "price_range");
+
+
+    // =====================================
+    // RENDER TABEL COFFEE SHOP
+    // =====================================
+
+    function renderTable() {
+
+        tableBody.innerHTML = "";
+
+        const start = (currentPage - 1) * rowsPerPage;
+
+        const end = start + rowsPerPage;
+
+        const pageData = filteredShops.slice(start, end);
+
+
+        // DATA KOSONG
+        if (pageData.length === 0) {
+
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="${isAdmin ? 10 : 9}"
+                        class="text-center py-4 text-muted">
+
+                        <i class="ri-search-line me-1"></i>
+                        Tidak ada data Coffee Shop.
+
+                    </td>
+                </tr>
+            `;
+
+        }
+
+
+        pageData.forEach(function (shop, index) {
+
+            const tr = document.createElement("tr");
+
+            let actionHTML = "";
+
+
+            // AKSI KHUSUS ADMIN
+            if (isAdmin) {
+
+                actionHTML = `
+                    <td>
+                        <div class="coffee-actions">
+
+                            <a class="btn btn-sm btn-outline-warning edit-shop-btn">
+                                Edit
+                            </a>
+
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger delete-shop-btn">
+                                Hapus
+                            </button>
+
+                        </div>
+                    </td>
+                `;
+
+            }
+
+
+            tr.innerHTML = `
+
+                <td>${start + index + 1}</td>
+
+                <td>
+                    <strong>
+                        ${displayValue(shop.name)}
+                    </strong>
+                </td>
+
+                <td>
+                    ${displayValue(shop.district)}
+                </td>
+
+                <td>
+                    ${displayValue(shop.franchise)}
+                </td>
+
+                <td>
+                    <span class="text-warning">
+                        <i class="ri-star-fill"></i>
+                    </span>
+
+                    ${displayValue(shop.rating)}
+                </td>
+
+                <td>
+                    ${displayValue(shop.review_count)}
+                </td>
+
+                <td>
+                    ${displayValue(shop.price_range)}
+                </td>
+
+                <td>
+                    ${displayValue(shop.road_type)}
+                </td>
+
+                <td>
+                    ${
+                        shop.online_order
+                        ? '<span class="badge bg-label-success">Ya</span>'
+                        : '<span class="badge bg-label-secondary">Tidak</span>'
+                    }
+                </td>
+
+                ${actionHTML}
+
+            `;
+
+
+            // EDIT DAN HAPUS
+            if (isAdmin) {
+
+                const editButton = tr.querySelector(
+                    ".edit-shop-btn"
+                );
+
+                const deleteButton = tr.querySelector(
+                    ".delete-shop-btn"
+                );
+
+
+                // TOMBOL EDIT
+                if (shop.edit_url) {
+
+                    editButton.href = shop.edit_url;
+
+                } else {
+
+                    editButton.classList.add("disabled");
+
+                    editButton.setAttribute(
+                        "aria-disabled",
+                        "true"
+                    );
+
+                }
+
+
+                // TOMBOL HAPUS
+                if (!shop.delete_url) {
+
+                    deleteButton.disabled = true;
+
+                    deleteButton.title =
+                        "URL hapus belum tersedia";
+
+                }
+
+
+                deleteButton.addEventListener(
+                    "click",
+                    function () {
+
+                        openDeleteModal(shop);
+
+                    }
+                );
+
+            }
+
+            tableBody.appendChild(tr);
+
+        });
+
+
+        document.getElementById(
+            "tableCount"
+        ).textContent = filteredShops.length + " Data";
+
+        renderPagination();
+
+    }
+
+
+    // =====================================
+    // PAGINATION
+    // =====================================
+
+    function renderPagination() {
+
+        paginationButtons.innerHTML = "";
+
+        const total = filteredShops.length;
+
+        const totalPages = Math.ceil(
+            total / rowsPerPage
+        );
+
+        const start = total === 0
+            ? 0
+            : (currentPage - 1) * rowsPerPage + 1;
+
+        const end = Math.min(
+            currentPage * rowsPerPage,
+            total
+        );
+
+        paginationInfo.textContent =
+            `Menampilkan ${start}–${end} dari ${total} data`;
+
+
+        if (totalPages <= 1) {
+            return;
+        }
+
+
+        function addPageButton(label, page, disabled, active) {
+
+            const button = document.createElement("button");
+
+            button.type = "button";
+
+            button.className = active
+                ? "btn btn-sm btn-primary"
+                : "btn btn-sm btn-outline-secondary";
+
+            button.textContent = label;
+
+            button.disabled = disabled;
+
+            button.addEventListener("click", function () {
+
+                currentPage = page;
+
+                renderTable();
+
+            });
+
+            paginationButtons.appendChild(button);
+
+        }
+
+
+        addPageButton(
+            "Sebelumnya",
+            currentPage - 1,
+            currentPage === 1,
+            false
+        );
+
+
+        for (let i = 1; i <= totalPages; i++) {
+
+            addPageButton(
+                String(i),
+                i,
+                false,
+                i === currentPage
+            );
+
+        }
+
+
+        addPageButton(
+            "Selanjutnya",
+            currentPage + 1,
+            currentPage === totalPages,
+            false
+        );
+
+    }
+
+
+    // =====================================
+    // FILTER DATA
+    // =====================================
+
+    function applyFilters() {
+
+        const search = normalize(searchInput.value);
+
+        const district = normalize(districtFilter.value);
+
+        const franchise = normalize(franchiseFilter.value);
+
+        const price = normalize(priceFilter.value);
+
+
+        filteredShops = shops.filter(function (shop) {
+
+            const matchSearch =
+                normalize(shop.name).includes(search);
+
+            const matchDistrict =
+                !district ||
+                normalize(shop.district) === district;
+
+            const matchFranchise =
+                !franchise ||
+                normalize(shop.franchise) === franchise;
+
+            const matchPrice =
+                !price ||
+                normalize(shop.price_range) === price;
+
+            return (
+                matchSearch &&
+                matchDistrict &&
+                matchFranchise &&
+                matchPrice
+            );
+
+        });
+
+
+        currentPage = 1;
+
+        renderMarkers(filteredShops);
+
+        renderTable();
+
+    }
+
+
+    // =====================================
+    // EVENT FILTER
+    // =====================================
+
+    searchInput.addEventListener(
+        "input",
+        applyFilters
+    );
+
+    districtFilter.addEventListener(
+        "change",
+        applyFilters
+    );
+
+    franchiseFilter.addEventListener(
+        "change",
+        applyFilters
+    );
+
+    priceFilter.addEventListener(
+        "change",
+        applyFilters
+    );
+
+
+    // =====================================
+    // RESET FILTER
+    // =====================================
+
+    document.getElementById(
+        "resetFilter"
+    ).addEventListener("click", function () {
+
+        searchInput.value = "";
+
+        districtFilter.value = "";
+
+        franchiseFilter.value = "";
+
+        priceFilter.value = "";
+
+        applyFilters();
+
+    });
+
+
+    // TAMPILKAN DATA AWAL
+    applyFilters();
+
+});
+</script>
+
+{% endblock %}

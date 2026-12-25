@@ -1,0 +1,11 @@
+name,facility_type,address,district,latitude,longitude,category,source
+Terminal Depok,Terminal,"Jl. Margonda Raya No. 58, Kel. Depok",Pancoran Mas,-6.391619,106.824661,Transportasi,Open Data Jabar
+Terminal Jatijajar,Terminal,"Jl. Raya Bogor KM 37, Kel. Jatijajar",Tapos,-6.426234,106.858671,Transportasi,Wikipedia
+Terminal Sawangan,Terminal,"Jl. Sawangan Permai, Kel. Sawangan Baru",Sawangan,-6.403352,106.771976,Transportasi,Dishub Kota Depok
+Stasiun Universitas Indonesia,Stasiun,"Jl. Lingkar Utara UI, Kel. Pondok Cina",Beji,-6.360754,106.831748,Transportasi,Wikipedia
+Stasiun Pondok Cina,Stasiun,"Jl. Margonda Raya, Kel. Pondok Cina",Beji,-6.368834,106.832155,Transportasi,Wikipedia
+Stasiun Depok Baru,Stasiun,"Jl. Stasiun Depok Baru, Kel. Depok",Pancoran Mas,-6.391045,106.821678,Transportasi,Wikipedia
+Stasiun Depok,Stasiun,"Jl. Stasiun Depok Lama, Kel. Depok",Pancoran Mas,-6.404422,106.817086,Transportasi,Wikipedia
+Stasiun Citayam,Stasiun,"Jl. Raya Citayam, Kel. Bojong Pondok Terong",Cipayung,-6.448833,106.802528,Transportasi,Wikipedia
+Stasiun Pondok Rajeg,Stasiun,"Jl. Raya Pondok Rajeg, Kel. Jatimulya",Cilodong,-6.4608,106.824219,Transportasi,Wikipedia
+Stasiun LRT Harjamukti,Stasiun,"Jl. Taman Bunga Wiladatika, Kel. Harjamukti",Cimanggis,-6.373988,106.895623,Transportasi,Dishub Kota Depok

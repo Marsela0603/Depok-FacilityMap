@@ -1,0 +1,282 @@
+{% extends 'base.html' %} {% load static %} {% block title %}Analisis Buffer |
+Depok FacilityMap{% endblock %} {% block extra_css %}
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+<style>
+  #buffer-map {
+    width: 100%;
+    height: 550px;
+    border-radius: 8px;
+    z-index: 1;
+  }
+
+  .layout-page .container-p-y > h4,
+  .layout-page .container-p-y > p,
+  .layout-page .container-p-y > .card,
+  .layout-page .container-p-y > .row {
+    animation: bufferContentEntrance 650ms cubic-bezier(0.2, 0.65, 0.3, 1) both;
+  }
+
+  .layout-page .container-p-y > :nth-child(2) {
+    animation-delay: 60ms;
+  }
+
+  .layout-page .container-p-y > :nth-child(3) {
+    animation-delay: 120ms;
+  }
+
+  .layout-page .container-p-y > :nth-child(4) {
+    animation-delay: 180ms;
+  }
+
+  .layout-page .container-p-y > :nth-child(5) {
+    animation-delay: 240ms;
+  }
+
+  @keyframes bufferContentEntrance {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .layout-page .container-p-y > h4,
+    .layout-page .container-p-y > p,
+    .layout-page .container-p-y > .card,
+    .layout-page .container-p-y > .row {
+      animation: none;
+    }
+  }
+</style>
+{% endblock %} {% block content %}
+
+<!-- Header -->
+<h4 class="fw-bold mb-1">Analisis Buffer</h4>
+
+<p class="text-muted mb-4">
+  Analisis jangkauan fasilitas umum Kota Depok berdasarkan radius tertentu
+  menggunakan PostGIS.
+</p>
+
+<!-- Filter Analisis -->
+<div class="card mb-4">
+  <div class="card-body">
+    <h5 class="card-title">Pengaturan Analisis</h5>
+
+    <div class="row g-3">
+      <div class="col-md-5">
+        <label class="form-label"> Kategori Fasilitas </label>
+
+        <select id="category" class="form-select">
+          <option value="">Pilih kategori</option>
+
+          {% for category in categories %}
+          <option value="{{ category.pk }}">{{ category.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label"> Radius Buffer </label>
+
+        <select id="radius" class="form-select">
+          <option value="500">500 meter</option>
+          <option value="1000" selected>1.000 meter</option>
+          <option value="2000">2.000 meter</option>
+          <option value="3000">3.000 meter</option>
+        </select>
+      </div>
+
+      <div class="col-md-3 d-flex align-items-end">
+        <button id="analyze-btn" class="btn btn-primary w-100" type="button">
+          Analisis Buffer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Hasil Analisis -->
+<div class="row mb-4">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-body">
+        <p class="text-muted mb-1">Jumlah Fasilitas</p>
+
+        <h3 id="total-facilities" class="mb-0">0</h3>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-body">
+        <p class="text-muted mb-1">Radius Analisis</p>
+
+        <h3 id="radius-result" class="mb-0">-</h3>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Peta Buffer -->
+<div class="card">
+  <div class="card-body">
+    <h5 class="card-title">Peta Jangkauan Fasilitas</h5>
+
+    <div id="buffer-map"></div>
+
+    <div class="d-flex gap-3 mt-3">
+      <span>
+        <span style="color: #2563eb">●</span>
+        Titik fasilitas
+      </span>
+
+      <span>
+        <span style="color: #60a5fa">■</span>
+        Area buffer
+      </span>
+    </div>
+
+    <p id="analysis-status" class="text-muted mt-3 mb-0">
+      Pilih kategori dan radius untuk memulai.
+    </p>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+  // Inisialisasi peta Kota Depok
+  const map = L.map("buffer-map").setView([-6.4025, 106.7942], 12);
+
+  // Basemap Esri World Street Map
+  L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+    {
+      attribution: "Tiles &copy; Esri",
+      maxZoom: 19,
+    },
+  ).addTo(map);
+
+  let bufferLayer = null;
+
+  const analyzeBtn = document.getElementById("analyze-btn");
+  const statusText = document.getElementById("analysis-status");
+
+  // Tombol analisis
+  analyzeBtn.addEventListener("click", async function () {
+    const category = document.getElementById("category").value;
+    const radius = document.getElementById("radius").value;
+
+    if (!category) {
+      statusText.textContent =
+        "Silakan pilih kategori fasilitas terlebih dahulu.";
+      return;
+    }
+
+    const apiUrl = new URL(
+      "{% url 'buffer_analysis_api' %}",
+      window.location.origin,
+    );
+
+    apiUrl.searchParams.set("category", category);
+    apiUrl.searchParams.set("radius", radius);
+
+    analyzeBtn.disabled = true;
+    statusText.textContent = "Sedang melakukan analisis...";
+
+    try {
+      const response = await fetch(apiUrl);
+
+      if (!response.ok) {
+        throw new Error("API gagal memproses analisis.");
+      }
+
+      const data = await response.json();
+
+      // Hapus hasil analisis sebelumnya
+      if (bufferLayer) {
+        map.removeLayer(bufferLayer);
+      }
+
+      // Tampilkan GeoJSON hasil PostGIS
+      bufferLayer = L.geoJSON(data, {
+        style: function (feature) {
+          return {
+            color: "#2563eb",
+            weight: 1.5,
+            fillColor: "#60a5fa",
+            fillOpacity: 0.2,
+          };
+        },
+
+        pointToLayer: function (feature, latlng) {
+          return L.circleMarker(latlng, {
+            radius: 5,
+            color: "#ffffff",
+            weight: 2,
+            fillColor: "#2563eb",
+            fillOpacity: 1,
+          });
+        },
+
+        onEachFeature: function (feature, layer) {
+          const info = feature.properties;
+          const popup = document.createElement("div");
+
+          const name = document.createElement("strong");
+          name.textContent = info.name;
+          popup.appendChild(name);
+
+          const detail = document.createElement("p");
+          detail.textContent =
+            "Radius buffer: " +
+            Number(info.radius).toLocaleString("id-ID") +
+            " meter";
+
+          popup.appendChild(detail);
+          layer.bindPopup(popup);
+        },
+      }).addTo(map);
+
+      // Zoom ke seluruh hasil analisis
+      const bounds = bufferLayer.getBounds();
+
+      if (bounds.isValid()) {
+        map.fitBounds(bounds, {
+          padding: [25, 25],
+          maxZoom: 15,
+        });
+      }
+
+      // Perbarui kartu statistik
+      document.getElementById("total-facilities").textContent =
+        data.count.toLocaleString("id-ID");
+
+      document.getElementById("radius-result").textContent =
+        data.radius.toLocaleString("id-ID") + " m";
+
+      statusText.textContent =
+        "Analisis selesai. " + data.count + " fasilitas berhasil dianalisis.";
+    } catch (error) {
+      console.error(error);
+
+      statusText.textContent =
+        "Analisis gagal. Periksa API dan terminal Django.";
+    } finally {
+      analyzeBtn.disabled = false;
+    }
+  });
+</script>
+
+{% endblock %}

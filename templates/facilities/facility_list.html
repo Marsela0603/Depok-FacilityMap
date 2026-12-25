@@ -1,0 +1,709 @@
+{% extends 'base.html' %}
+
+{% block title %}Daftar Fasilitas | Depok FacilityMap{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Tabel fasilitas */
+    .facility-table th {
+        background-color: #f5f5f9;
+        color: #566a7f;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .facility-table td {
+        vertical-align: middle;
+        font-size: 14px;
+    }
+
+    .facility-table .facility-name {
+        font-weight: 600;
+    }
+
+    .facility-table .facility-address {
+        min-width: 180px;
+        max-width: 300px;
+        font-size: 13px;
+        color: #697a8d;
+    }
+
+    .facility-table th:first-child,
+    .facility-table td:first-child {
+        text-align: center;
+    }
+
+    /* Badge kategori */
+    .category-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .category-pendidikan {
+        background: #e0e7ff;
+        color: #4338ca;
+    }
+
+    .category-kesehatan {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .category-transportasi {
+        background: #ffedd5;
+        color: #c2410c;
+    }
+
+    .category-default {
+        background: #e5e7eb;
+        color: #374151;
+    }
+
+    /* Tombol aksi */
+    .facility-actions {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+        flex-wrap: nowrap;
+    }
+
+    .facility-actions .btn {
+        white-space: nowrap;
+    }
+
+    /* Filter */
+    .filter-panel {
+        background: #f8f9fc;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 18px;
+    }
+
+    .pagination {
+        flex-wrap: wrap;
+    }
+
+    /* Animasi halaman */
+    .container-p-y > .row,
+    .container-p-y > .card {
+        animation: facilityListEntrance 650ms
+                   cubic-bezier(0.2, 0.65, 0.3, 1) both;
+    }
+
+    .container-p-y > .card {
+        animation-delay: 80ms;
+    }
+
+    @keyframes facilityListEntrance {
+        from {
+            opacity: 0;
+            transform: translateY(16px);
+        }
+
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    /* Modal konfirmasi hapus */
+    .facility-delete-dialog {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: calc(100% - 32px);
+        max-width: 420px;
+        max-height: 90vh;
+        overflow-y: auto;
+        margin: 0;
+        padding: 0;
+        border: none;
+        border-radius: 18px;
+        background: #ffffff;
+        color: #566a7f;
+        box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
+    }
+
+    .facility-delete-dialog::backdrop {
+        background: rgba(35, 40, 55, 0.55);
+    }
+
+    .facility-delete-dialog[open] {
+        animation: deleteModalShow 180ms ease-out;
+    }
+
+    @keyframes deleteModalShow {
+        from {
+            opacity: 0;
+            transform: translate(-50%, -46%);
+        }
+
+        to {
+            opacity: 1;
+            transform: translate(-50%, -50%);
+        }
+    }
+
+    .delete-modal-content {
+        padding: 28px;
+        text-align: center;
+    }
+
+    .delete-modal-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 72px;
+        height: 72px;
+        margin: 0 auto 18px;
+        border-radius: 50%;
+        background: #fee2e2;
+        color: #dc2626;
+        font-size: 36px;
+    }
+
+    .delete-modal-title {
+        font-size: 21px;
+        font-weight: 700;
+        margin-bottom: 12px;
+        color: #384551;
+    }
+
+    .delete-modal-description {
+        font-size: 14px;
+        line-height: 1.6;
+        margin-bottom: 12px;
+    }
+
+    .delete-modal-name {
+        background: #fff1f2;
+        border: 1px solid #fecdd3;
+        border-radius: 8px;
+        padding: 10px 14px;
+        color: #be123c;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+        margin-bottom: 14px;
+    }
+
+    .delete-modal-warning {
+        font-size: 12px;
+        color: #697a8d;
+        margin-bottom: 22px;
+    }
+
+    .delete-modal-actions {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    .delete-modal-actions form {
+        margin: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .container-p-y > .row,
+        .container-p-y > .card,
+        .facility-delete-dialog[open] {
+            animation: none;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .filter-panel {
+            padding: 12px;
+        }
+
+        .delete-modal-content {
+            padding: 20px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Header Halaman -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h4 class="fw-bold mb-1">
+            {{ page_title|default:"Daftar Fasilitas" }}
+        </h4>
+
+        <p class="text-muted mb-0">
+            Kelola dan temukan informasi fasilitas umum
+            yang terdaftar di Kota Depok.
+        </p>
+    </div>
+</div>
+
+<!-- Notifikasi -->
+{% if messages %}
+    {% for message in messages %}
+    <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-{{ message.tags|default:'info' }}{% endif %}"
+         role="alert">
+        {{ message }}
+    </div>
+    {% endfor %}
+{% endif %}
+
+<div class="card">
+    <div class="card-body">
+
+        <!-- Judul dan Tombol Tambah -->
+        <div class="d-flex justify-content-between
+                    align-items-center flex-wrap gap-3 mb-4">
+
+            <div>
+                <h5 class="fw-bold mb-1">
+                    Data Fasilitas Umum
+                </h5>
+
+                <small class="text-muted">
+                    Menampilkan {{ total_fasilitas }} fasilitas
+                </small>
+            </div>
+
+            {% if request.user.is_staff %}
+            <a href="{% url 'facility-create' %}"
+               class="btn btn-primary">
+                <i class="bx bx-plus me-1"></i>
+                Tambah Fasilitas
+            </a>
+            {% endif %}
+
+        </div>
+
+        <!-- Form Pencarian dan Filter -->
+        <div class="filter-panel mb-4">
+
+            <form method="GET" class="row g-3">
+
+                <div class="col-12 col-md-4">
+                    <label for="search" class="form-label">
+                        Cari Fasilitas
+                    </label>
+
+                    <input type="text"
+                           id="search"
+                           name="search"
+                           class="form-control"
+                           placeholder="Masukkan nama fasilitas..."
+                           value="{{ search|default:'' }}">
+                </div>
+
+                <div class="col-12 col-md-3">
+                    <label for="category" class="form-label">
+                        Kategori
+                    </label>
+
+                    <select id="category"
+                            name="category"
+                            class="form-select">
+
+                        <option value="">Semua Kategori</option>
+
+                        {% for category in categories %}
+                        <option value="{{ category.id }}"
+                            {% if selected_category == category.id|stringformat:"s" %}selected{% endif %}>
+                            {{ category.name }}
+                        </option>
+                        {% endfor %}
+
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-3">
+                    <label for="district" class="form-label">
+                        Kecamatan
+                    </label>
+
+                    <select id="district"
+                            name="district"
+                            class="form-select">
+
+                        <option value="">Semua Kecamatan</option>
+
+                        {% for district in districts %}
+                        <option value="{{ district.id }}"
+                            {% if selected_district == district.id|stringformat:"s" %}selected{% endif %}>
+                            {{ district.name }}
+                        </option>
+                        {% endfor %}
+
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-2 d-flex align-items-end">
+                    <button type="submit"
+                            class="btn btn-primary w-100">
+                        <i class="bx bx-search me-1"></i>
+                        Cari
+                    </button>
+                </div>
+
+                <div class="col-12">
+                    <a href="{% url 'facility-list' %}"
+                       class="btn btn-outline-secondary btn-sm">
+                        <i class="bx bx-reset me-1"></i>
+                        Reset Filter
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+
+        <!-- Tabel Fasilitas -->
+        <div class="table-responsive">
+
+            <table class="table table-hover facility-table">
+
+                <thead>
+                    <tr>
+                        <th>No.</th>
+                        <th>Nama Fasilitas</th>
+                        <th>Kategori</th>
+                        <th>Jenis</th>
+                        <th>Kecamatan</th>
+                        <th>Alamat</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for facility in facilities %}
+
+                    <tr>
+
+                        <!-- Nomor -->
+                        <td>
+                            {{ page_obj.start_index|add:forloop.counter0 }}
+                        </td>
+
+                        <!-- Nama -->
+                        <td class="facility-name">
+                            {{ facility.name }}
+                        </td>
+
+                        <!-- Kategori -->
+                        <td>
+
+                            {% if facility.category.name|lower == "pendidikan" %}
+
+                            <span class="category-badge category-pendidikan">
+                                {{ facility.category.name }}
+                            </span>
+
+                            {% elif facility.category.name|lower == "kesehatan" %}
+
+                            <span class="category-badge category-kesehatan">
+                                {{ facility.category.name }}
+                            </span>
+
+                            {% elif facility.category.name|lower == "transportasi" %}
+
+                            <span class="category-badge category-transportasi">
+                                {{ facility.category.name }}
+                            </span>
+
+                            {% else %}
+
+                            <span class="category-badge category-default">
+                                {{ facility.category.name|default:"-" }}
+                            </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <!-- Jenis -->
+                        <td>
+                            {{ facility.facility_type|default:"-" }}
+                        </td>
+
+                        <!-- Kecamatan -->
+                        <td>
+                            {{ facility.district.name|default:"-" }}
+                        </td>
+
+                        <!-- Alamat -->
+                        <td class="facility-address">
+                            {{ facility.address|default:"-" }}
+                        </td>
+
+                        <!-- Aksi -->
+                        <td>
+
+                            <div class="facility-actions">
+
+                                <a href="{% url 'facility-detail' facility.id %}"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Detail
+                                </a>
+
+                                {% if request.user.is_staff %}
+
+                                <a href="{% url 'facility-update' facility.id %}"
+                                   class="btn btn-sm btn-outline-warning">
+                                    Edit
+                                </a>
+
+                                <!-- Tombol Buka Modal -->
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger"
+                                        data-delete-open="deleteModal{{ facility.id }}">
+                                    Hapus
+                                </button>
+
+                                {% endif %}
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="7" class="text-center py-5">
+
+                            <i class="bx bx-search-alt-2 text-muted"
+                               style="font-size: 40px;">
+                            </i>
+
+                            <h6 class="mt-2 mb-1">
+                                Data tidak ditemukan
+                            </h6>
+
+                            <p class="text-muted mb-3">
+                                Coba gunakan kata kunci atau filter lain.
+                            </p>
+
+                            <a href="{% url 'facility-list' %}"
+                               class="btn btn-sm btn-outline-primary">
+                                Reset Filter
+                            </a>
+
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+
+        <div class="d-flex justify-content-between
+                    align-items-center flex-wrap gap-3 mt-4">
+
+            <small class="text-muted">
+                Halaman {{ page_obj.number }}
+                dari {{ page_obj.paginator.num_pages }}
+            </small>
+
+            <nav aria-label="Navigasi halaman">
+
+                <ul class="pagination pagination-sm mb-0">
+
+                    {% if page_obj.has_previous %}
+
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?page={{ page_obj.previous_page_number }}&search={{ search|default:''|urlencode }}&category={{ selected_category|default:''|urlencode }}&district={{ selected_district|default:''|urlencode }}">
+                            Sebelumnya
+                        </a>
+                    </li>
+
+                    {% endif %}
+
+                    {% for number in page_obj.paginator.page_range %}
+
+                    <li class="page-item {% if page_obj.number == number %}active{% endif %}">
+
+                        <a class="page-link"
+                           href="?page={{ number }}&search={{ search|default:''|urlencode }}&category={{ selected_category|default:''|urlencode }}&district={{ selected_district|default:''|urlencode }}">
+                            {{ number }}
+                        </a>
+
+                    </li>
+
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?page={{ page_obj.next_page_number }}&search={{ search|default:''|urlencode }}&category={{ selected_category|default:''|urlencode }}&district={{ selected_district|default:''|urlencode }}">
+                            Selanjutnya
+                        </a>
+                    </li>
+
+                    {% endif %}
+
+                </ul>
+
+            </nav>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+</div>
+
+<!-- Modal Konfirmasi Hapus -->
+{% if request.user.is_staff %}
+
+    {% for facility in facilities %}
+
+    <dialog id="deleteModal{{ facility.id }}"
+            class="facility-delete-dialog"
+            aria-labelledby="deleteTitle{{ facility.id }}"
+            aria-describedby="deleteDescription{{ facility.id }}">
+
+        <div class="delete-modal-content">
+
+            <div class="delete-modal-icon">
+    <svg xmlns="http://www.w3.org/2000/svg"
+         width="36"
+         height="36"
+         viewBox="0 0 24 24"
+         fill="none"
+         stroke="currentColor"
+         stroke-width="2"
+         stroke-linecap="round"
+         stroke-linejoin="round"
+         aria-hidden="true">
+
+        <path d="M3 6h18"/>
+        <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/>
+        <path d="M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14"/>
+        <path d="M10 10v7"/>
+        <path d="M14 10v7"/>
+
+    </svg>
+</div>
+
+            <h5 class="delete-modal-title"
+                id="deleteTitle{{ facility.id }}">
+                Hapus Fasilitas?
+            </h5>
+
+            <p class="delete-modal-description"
+               id="deleteDescription{{ facility.id }}">
+                Apakah kamu yakin ingin menghapus fasilitas berikut?
+            </p>
+
+            <div class="delete-modal-name">
+                {{ facility.name }}
+            </div>
+
+            <p class="delete-modal-warning">
+                Data yang telah dihapus tidak dapat dikembalikan.
+            </p>
+
+            <div class="delete-modal-actions">
+
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-delete-close>
+                    Batal
+                </button>
+
+                <form method="POST"
+                      action="{% url 'facility-delete' facility.id %}">
+
+                    {% csrf_token %}
+
+                    <button type="submit"
+                            class="btn btn-danger">
+                        <i class="bx bx-trash me-1"></i>
+                        Ya, Hapus
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </dialog>
+
+    {% endfor %}
+
+{% endif %}
+
+<!-- JavaScript Modal Hapus -->
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        // Membuka modal sesuai ID fasilitas
+        document.querySelectorAll("[data-delete-open]")
+            .forEach(function (button) {
+
+                button.addEventListener("click", function () {
+
+                    const modalId = button.dataset.deleteOpen;
+                    const modal = document.getElementById(modalId);
+
+                    if (modal && !modal.open) {
+                        modal.showModal();
+                    }
+
+                });
+
+            });
+
+        // Menutup modal
+        document.querySelectorAll(".facility-delete-dialog")
+            .forEach(function (modal) {
+
+                const closeButton = modal.querySelector(
+                    "[data-delete-close]"
+                );
+
+                if (closeButton) {
+                    closeButton.addEventListener("click", function () {
+                        modal.close();
+                    });
+                }
+
+                // Tutup ketika klik di luar modal
+                modal.addEventListener("click", function (event) {
+
+                    const rect = modal.getBoundingClientRect();
+
+                    const clickedOutside =
+                        event.clientX < rect.left ||
+                        event.clientX > rect.right ||
+                        event.clientY < rect.top ||
+                        event.clientY > rect.bottom;
+
+                    if (event.target === modal && clickedOutside) {
+                        modal.close();
+                    }
+
+                });
+
+            });
+
+    });
+</script>
+
+{% endblock %}

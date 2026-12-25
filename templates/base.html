@@ -1,0 +1,810 @@
+{% load static %}
+<!doctype html>
+<html
+  lang="id"
+  class="light-style layout-menu-fixed"
+  dir="ltr"
+  data-theme="theme-default"
+  data-assets-path="{% static '' %}"
+  data-template="vertical-menu-template"
+>
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
+
+    <title>{% block title %}Depok FacilityMap{% endblock %}</title>
+
+    <!-- FAVICON -->
+    <link rel="icon"
+          type="image/png"
+          href="{% static 'img/logo/logo_bulat_Depok_FacilityMap.png' %}" />
+
+    <!-- MATERIO CSS -->
+    <link rel="stylesheet"
+          href="{% static 'vendor/libs/node-waves/node-waves.css' %}" />
+
+    <link rel="stylesheet"
+          href="{% static 'vendor/libs/perfect-scrollbar/perfect-scrollbar.css' %}" />
+
+    <link rel="stylesheet"
+          href="{% static 'vendor/css/core.css' %}" />
+
+    <link rel="stylesheet"
+          href="{% static 'css/demo.css' %}" />
+
+    <!-- REMIX ICON -->
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css" />
+
+    <style>
+
+        /* ================= ICON FONT FIX ================= */
+
+        .ri,
+        [class^="ri-"],
+        [class*=" ri-"] {
+            font-family: "remixicon" !important;
+            font-style: normal !important;
+            font-weight: normal !important;
+            font-variant: normal;
+            text-transform: none;
+            line-height: 1;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* ================= SIDEBAR ================= */
+
+        #layout-menu {
+            display: flex !important;
+            flex-direction: column !important;
+
+            height: 100vh !important;
+            height: 100dvh !important;
+
+            overflow: hidden !important;
+
+            border-right: 1px solid #d4d9e6 !important;
+            box-shadow: 3px 0 10px rgba(45, 55, 85, 0.06);
+        }
+
+        #layout-menu::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 1px;
+            background: #d4d9e6;
+            pointer-events: none;
+        }
+
+        /* ================= BRAND LOGO ================= */
+
+        /* Logo tetap di atas dan tidak ikut scroll */
+
+        #layout-menu .app-brand {
+            position: relative !important;
+
+            height: 100px !important;
+            min-height: 100px !important;
+            max-height: 100px !important;
+
+            flex: 0 0 100px !important;
+
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+
+            padding: 8px 16px !important;
+            margin: 0 !important;
+
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        #layout-menu .app-brand-link {
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+
+            width: 100% !important;
+            height: 100% !important;
+
+            margin: 0 !important;
+            padding: 0 !important;
+
+            text-decoration: none;
+        }
+
+        #layout-menu .brand-logo {
+            display: block;
+
+            width: 100% !important;
+            max-width: 250px !important;
+            height: 84px !important;
+
+            object-fit: contain;
+            object-position: center;
+        }
+
+        /* ================= SCROLL MENU ================= */
+
+        /* Hanya bagian daftar menu yang bisa di-scroll */
+
+        #layout-menu .menu-inner {
+            flex: 1 1 0% !important;
+
+            height: auto !important;
+            min-height: 0 !important;
+            max-height: none !important;
+
+            margin: 0 !important;
+
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+
+            overscroll-behavior-y: contain;
+            scrollbar-width: thin;
+        }
+
+        #layout-menu .menu-inner-shadow {
+            display: none !important;
+        }
+
+        #layout-menu .menu-inner::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        #layout-menu .menu-inner::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        #layout-menu .menu-inner::-webkit-scrollbar-thumb {
+            background: #c7cbd6;
+            border-radius: 10px;
+        }
+
+        /* ================= PROFILE ICON ================= */
+
+        .brand-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+
+            width: 36px;
+            height: 36px;
+
+            border-radius: 10px;
+            background: #696cff;
+            color: #ffffff;
+
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        .brand-icon i {
+            color: #ffffff;
+            font-size: 22px;
+        }
+
+        /* ================= MENU HEADER ================= */
+
+        .menu-header {
+            margin-top: 12px;
+        }
+
+        .menu-inner .menu-link {
+            min-height: 42px;
+        }
+
+        #layout-menu .menu-inner .menu-link {
+            display: flex;
+            align-items: center;
+            min-height: 46px;
+        }
+
+        /* ================= MENU ICONS ================= */
+
+        #layout-menu .menu-inner .menu-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+
+            width: 34px;
+            height: 34px;
+
+            border-radius: 9px;
+            font-size: 20px;
+            flex-shrink: 0;
+
+            margin-right: 12px;
+            transition: transform 0.2s ease;
+        }
+
+        /* Dashboard */
+        #layout-menu .menu-icon.ri-dashboard-line {
+            background: #e7e7ff;
+            color: #696cff;
+        }
+
+        /* Peta Persebaran */
+        #layout-menu .menu-icon.ri-map-2-line {
+            background: #d7f5fc;
+            color: #03a9d8;
+        }
+
+        /* Buffer Analysis */
+        #layout-menu .menu-icon.ri-radar-line {
+            background: #fff0d6;
+            color: #e89a18;
+        }
+
+        /* Nearest Facility */
+        #layout-menu .menu-icon.ri-focus-3-line {
+            background: #e8ddff;
+            color: #8b5cf6;
+        }
+
+        /* Daftar Fasilitas */
+        #layout-menu .menu-icon.ri-building-2-line {
+            background: #e3eaf3;
+            color: #526b8a;
+        }
+
+        /* Pendidikan */
+        #layout-menu .menu-icon.ri-graduation-cap-line {
+            background: #dceaff;
+            color: #2878e3;
+        }
+
+        /* Kesehatan */
+        #layout-menu .menu-icon.ri-heart-pulse-line {
+            background: #ffe0e6;
+            color: #e54870;
+        }
+
+        /* Transportasi */
+        #layout-menu .menu-icon.ri-train-line {
+            background: #d8f4e7;
+            color: #16a36b;
+        }
+
+        /* Coffee Shop */
+        #layout-menu .menu-icon.ri-cup-line {
+            background: #f2e5d9;
+            color: #8b5e3c;
+        }
+
+        /* Admin Django */
+        #layout-menu .menu-icon.ri-settings-3-line {
+            background: #e9e5ef;
+            color: #75658b;
+        }
+
+        #layout-menu .menu-link:hover .menu-icon {
+            transform: scale(1.08);
+        }
+
+        /* ================= STICKY NAVBAR ================= */
+
+        .layout-page {
+            overflow: visible !important;
+        }
+
+        .layout-page .layout-navbar {
+            position: sticky !important;
+            top: 0 !important;
+            z-index: 1030 !important;
+
+            width: 100% !important;
+            max-width: none !important;
+
+            margin: 0 !important;
+            border-radius: 0 !important;
+
+            padding: 12px 24px !important;
+            background-color: #ffffff !important;
+
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+
+            overflow: visible !important;
+        }
+
+        .navbar-nav-right {
+            overflow: visible !important;
+        }
+
+        /* ================= USER PROFILE ================= */
+
+        .profile-dropdown {
+            position: relative;
+        }
+
+        .profile-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+
+            cursor: pointer;
+            padding: 6px 10px !important;
+
+            border-radius: 10px;
+            transition: background 0.2s ease;
+        }
+
+        .profile-toggle:hover {
+            background: #f1f1ff;
+        }
+
+        .profile-dropdown .dropdown-menu {
+            min-width: 210px;
+
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+
+            padding: 8px;
+            z-index: 1040;
+
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+        }
+
+        .profile-dropdown .dropdown-item-text {
+            padding: 10px 12px;
+        }
+
+        .logout-button {
+            display: flex;
+            align-items: center;
+
+            color: #dc3545 !important;
+            border-radius: 8px;
+            padding: 10px 12px;
+        }
+
+        .logout-button:hover {
+            background: #ffe5e8;
+        }
+
+        /* ================= MOBILE ================= */
+
+        @media (max-width: 767px) {
+
+            .layout-page .layout-navbar {
+                padding: 10px 12px !important;
+            }
+
+            .navbar-project-title {
+                font-size: 12px;
+            }
+
+            .profile-username {
+                display: none;
+            }
+
+        }
+
+    </style>
+
+    {% block extra_css %}{% endblock %}
+
+</head>
+
+<body>
+
+<div class="layout-wrapper layout-content-navbar">
+
+    <div class="layout-container">
+
+        <!-- ================= SIDEBAR ================= -->
+
+        <aside id="layout-menu"
+               class="layout-menu menu-vertical menu bg-menu-theme">
+
+            <!-- BRAND LOGO -->
+            <div class="app-brand demo">
+
+                <a href="{% url 'home' %}"
+                   class="app-brand-link">
+
+                    <img
+                        src="{% static 'img/logo/logo_Depok_FacilityMap.png' %}"
+                        alt="Logo Depok FacilityMap"
+                        class="brand-logo"
+                    />
+
+                </a>
+
+            </div>
+
+            <div class="menu-inner-shadow"></div>
+
+            <!-- SCROLLABLE MENU -->
+            <ul class="menu-inner py-1">
+
+                <!-- MENU UTAMA -->
+                <li class="menu-header small text-uppercase">
+
+                    <span class="menu-header-text">
+                        Menu Utama
+                    </span>
+
+                </li>
+
+                <!-- DASHBOARD -->
+                <li class="menu-item {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+
+                    <a href="{% url 'home' %}"
+                       class="menu-link">
+
+                        <i class="menu-icon icon-base ri ri-dashboard-line"></i>
+
+                        <div>Dashboard</div>
+
+                    </a>
+
+                </li>
+
+                <!-- PETA PERSEBARAN -->
+                <li class="menu-item {% if request.resolver_match.url_name == 'map' %}active{% endif %}">
+
+                    <a href="{% url 'map' %}"
+                       class="menu-link">
+
+                        <i class="menu-icon icon-base ri ri-map-2-line"></i>
+
+                        <div>Peta Persebaran</div>
+
+                    </a>
+
+                </li>
+
+                <!-- ANALISIS SPASIAL -->
+                <li class="menu-header small text-uppercase">
+
+                    <span class="menu-header-text">
+                        Analisis Spasial
+                    </span>
+
+                </li>
+
+                <!-- BUFFER -->
+                <li class="menu-item {% if request.resolver_match.url_name == 'buffer_analysis' %}active{% endif %}">
+
+                    <a href="{% url 'buffer_analysis' %}"
+                       class="menu-link">
+
+                        <i class="menu-icon icon-base ri ri-radar-line"></i>
+
+                        <div>Analisis Buffer</div>
+
+                    </a>
+
+                </li>
+
+                <!-- NEAREST FACILITY -->
+                <li class="menu-item {% if request.resolver_match.url_name == 'nearest_facility' %}active{% endif %}">
+
+                    <a href="{% url 'nearest_facility' %}"
+                       class="menu-link">
+
+                        <i class="menu-icon icon-base ri ri-focus-3-line"></i>
+
+                        <div>Fasilitas Terdekat</div>
+
+                    </a>
+
+                </li>
+
+                <!-- DATA FASILITAS -->
+                <li class="menu-header small text-uppercase">
+
+                    <span class="menu-header-text">
+                        Data Fasilitas
+                    </span>
+
+                </li>
+
+                <!-- DAFTAR FASILITAS -->
+                <li class="menu-item {% if request.resolver_match.url_name == 'facility-list' %}active{% endif %}">
+
+                    <a href="{% url 'facility-list' %}"
+                       class="menu-link">
+
+                        <i class="menu-icon icon-base ri ri-building-2-line"></i>
+
+                        <div>Daftar Fasilitas</div>
+
+                    </a>
+
+                </li>
+
+                <!-- PENDIDIKAN -->
+                <li class="menu-item {% if request.resolver_match.url_name == 'education-list' %}active{% endif %}">
+
+                    <a href="{% url 'education-list' %}"
+                       class="menu-link">
+
+                        <i class="menu-icon icon-base ri ri-graduation-cap-line"></i>
+
+                        <div>Pendidikan</div>
+
+                    </a>
+
+                </li>
+
+                <!-- KESEHATAN -->
+                <li class="menu-item {% if request.resolver_match.url_name == 'health-list' %}active{% endif %}">
+
+                    <a href="{% url 'health-list' %}"
+                       class="menu-link">
+
+                        <i class="menu-icon icon-base ri ri-heart-pulse-line"></i>
+
+                        <div>Kesehatan</div>
+
+                    </a>
+
+                </li>
+
+                <!-- TRANSPORTASI -->
+                <li class="menu-item {% if request.resolver_match.url_name == 'transport-list' %}active{% endif %}">
+
+                    <a href="{% url 'transport-list' %}"
+                       class="menu-link">
+
+                        <i class="menu-icon icon-base ri ri-train-line"></i>
+
+                        <div>Transportasi</div>
+
+                    </a>
+
+                </li>
+
+                <!-- UMKM COFFEE SHOP -->
+                <li class="menu-item {% if request.resolver_match.app_name == 'umkm' %}active{% endif %}">
+
+                    <a href="{% url 'umkm:coffee_shop' %}"
+                       class="menu-link">
+
+                        <i class="menu-icon icon-base ri ri-cup-line"></i>
+
+                        <div>UMKM Coffee Shop</div>
+
+                    </a>
+
+                </li>
+
+                <!-- ADMINISTRASI -->
+                {% if request.user.is_superuser or request.user.is_staff %}
+
+                <li class="menu-header small text-uppercase">
+
+                    <span class="menu-header-text">
+                        Administrasi
+                    </span>
+
+                </li>
+
+                <li class="menu-item">
+
+                    <a href="/admin/"
+                       class="menu-link">
+
+                        <i class="menu-icon icon-base ri ri-settings-3-line"></i>
+
+                        <div>Admin Django</div>
+
+                    </a>
+
+                </li>
+
+                {% endif %}
+
+            </ul>
+
+        </aside>
+
+        <!-- ================= LAYOUT PAGE ================= -->
+
+        <div class="layout-page">
+
+            <!-- ================= NAVBAR ================= -->
+
+            <nav class="layout-navbar navbar navbar-expand-xl align-items-center bg-navbar-theme">
+
+                <!-- MOBILE SIDEBAR TOGGLE -->
+                <div class="layout-menu-toggle navbar-nav align-items-xl-center me-4 d-xl-none">
+
+                    <a class="nav-item nav-link px-0"
+                       href="javascript:void(0)">
+
+                        <i class="icon-base ri ri-menu-line icon-md"></i>
+
+                    </a>
+
+                </div>
+
+                <!-- NAVBAR CONTENT -->
+                <div class="navbar-nav-right d-flex align-items-center w-100">
+
+                    <span class="fw-semibold navbar-project-title">
+                        WebGIS Persebaran Fasilitas Umum Kota Depok
+                    </span>
+
+                    <!-- USER PROFILE -->
+                    {% if request.user.is_authenticated %}
+
+                    <ul class="navbar-nav ms-auto">
+
+                        <li class="nav-item dropdown profile-dropdown">
+
+                            <!-- TOMBOL USERNAME -->
+                            <button
+                                type="button"
+                                class="nav-link dropdown-toggle profile-toggle border-0 bg-transparent"
+                                id="userDropdown"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                            >
+
+                                <span class="brand-icon">
+
+                                    <i class="ri ri-user-3-line"></i>
+
+                                </span>
+
+                                <span class="fw-semibold profile-username">
+                                    {{ request.user.username }}
+                                </span>
+
+                            </button>
+
+                            <!-- DROPDOWN USER -->
+                            <ul class="dropdown-menu dropdown-menu-end"
+                                aria-labelledby="userDropdown">
+
+                                <li>
+
+                                    <div class="dropdown-item-text">
+
+                                        <div class="fw-bold">
+                                            {{ request.user.username }}
+                                        </div>
+
+                                        <small class="text-muted">
+
+                                            {% if request.user.is_superuser %}
+
+                                                Superuser
+
+                                            {% elif request.user.is_staff %}
+
+                                                Staff
+
+                                            {% else %}
+
+                                                Pengguna
+
+                                            {% endif %}
+
+                                        </small>
+
+                                    </div>
+
+                                </li>
+
+                                <li>
+                                    <hr class="dropdown-divider">
+                                </li>
+
+                                <!-- LOGOUT -->
+                                <li>
+
+                                    <form method="POST"
+                                          action="{% url 'logout' %}">
+
+                                        {% csrf_token %}
+
+                                        <button type="submit"
+                                                class="dropdown-item logout-button">
+
+                                            <i class="ri ri-logout-box-r-line me-2"></i>
+
+                                            Logout
+
+                                        </button>
+
+                                    </form>
+
+                                </li>
+
+                            </ul>
+
+                        </li>
+
+                    </ul>
+
+                    {% endif %}
+
+                </div>
+
+            </nav>
+
+            <!-- ================= CONTENT ================= -->
+
+            <div class="content-wrapper">
+
+                <div class="container-xxl flex-grow-1 container-p-y">
+
+                    {% if messages %}
+
+                        {% for message in messages %}
+
+                        <div class="alert
+                            {% if message.tags == 'error' %}
+                                alert-danger
+                            {% else %}
+                                alert-{{ message.tags|default:'info' }}
+                            {% endif %}
+                            alert-dismissible fade show"
+                             role="alert">
+
+                            {{ message }}
+
+                            <button type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="alert"
+                                    aria-label="Tutup">
+                            </button>
+
+                        </div>
+
+                        {% endfor %}
+
+                    {% endif %}
+
+                    {% block content %}{% endblock %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="layout-overlay layout-menu-toggle"></div>
+
+    <div class="drag-target"></div>
+
+</div>
+
+<!-- ================= JAVASCRIPT ================= -->
+
+<!-- BOOTSTRAP BUNDLE -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- NODE WAVES -->
+<script src="{% static 'vendor/libs/node-waves/node-waves.js' %}"></script>
+
+<!-- PERFECT SCROLLBAR -->
+<script src="{% static 'vendor/libs/perfect-scrollbar/perfect-scrollbar.js' %}"></script>
+
+<!-- MATERIO HELPERS -->
+<script src="{% static 'vendor/js/helpers.js' %}"></script>
+
+<!-- MATERIO MENU -->
+<script src="{% static 'vendor/js/menu.js' %}"></script>
+
+<!-- MATERIO MAIN -->
+<script src="{% static 'js/main.js' %}"></script>
+
+<!-- APEXCHARTS -->
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>

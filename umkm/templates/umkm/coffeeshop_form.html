@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}
+{{ page_title }} | Depok FacilityMap
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <div class="d-flex align-items-center
+                justify-content-between mb-4">
+
+        <div>
+            <h4 class="fw-bold mb-1">
+                {{ page_title }}
+            </h4>
+
+            <p class="text-muted mb-0">
+                Kelola data UMKM Coffee Shop
+            </p>
+        </div>
+
+        <a href="{% url 'umkm:coffee_shop' %}"
+   class="btn btn-outline-secondary">
+    <i class="ri-arrow-left-line me-1"></i>
+    Kembali
+</a>
+
+    </div>
+
+    <div class="card">
+
+        <div class="card-header border-bottom">
+
+            <h5 class="mb-0">
+                <i class="ri-cup-line me-2"></i>
+                Data Coffee Shop
+            </h5>
+
+        </div>
+
+        <div class="card-body">
+
+            <form method="POST">
+
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="row">
+
+                    {% for field in form %}
+
+                        {% if field.name == 'online_order' %}
+
+                            <div class="col-12 mb-3">
+
+                                <div class="form-check">
+
+                                    {{ field }}
+
+                                    <label class="form-check-label"
+                                           for="{{ field.id_for_label }}">
+
+                                        {{ field.label }}
+
+                                    </label>
+
+                                </div>
+
+                                {% for error in field.errors %}
+                                    <div class="text-danger small">
+                                        {{ error }}
+                                    </div>
+                                {% endfor %}
+
+                            </div>
+
+                        {% else %}
+
+                            <div class="col-md-6 mb-3">
+
+                                <label class="form-label"
+                                       for="{{ field.id_for_label }}">
+
+                                    {{ field.label }}
+
+                                    {% if field.field.required %}
+                                        <span class="text-danger">*</span>
+                                    {% endif %}
+
+                                </label>
+
+                                {{ field }}
+
+                                {% for error in field.errors %}
+                                    <div class="text-danger small">
+                                        {{ error }}
+                                    </div>
+                                {% endfor %}
+
+                            </div>
+
+                        {% endif %}
+
+                    {% endfor %}
+
+                </div>
+
+                <hr>
+
+                <div class="d-flex gap-2">
+
+                    <button type="submit"
+                            class="btn btn-primary">
+
+                        <i class="ri-save-line me-1"></i>
+
+                        {% if is_edit %}
+                            Simpan Perubahan
+                        {% else %}
+                            Simpan Coffee Shop
+                        {% endif %}
+
+                    </button>
+
+                    <a href="{% url 'umkm:coffee_shop' %}"
+                       class="btn btn-outline-secondary">
+
+                        Batal
+
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
