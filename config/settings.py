@@ -16,15 +16,16 @@ load_dotenv(BASE_DIR / ".env")
 if os.name == "nt":
     POSTGRES_BIN = r"C:\Program Files\PostgreSQL\18\bin"
 
-    _dll_directory = os.add_dll_directory(POSTGRES_BIN)
+    if os.path.isdir(POSTGRES_BIN):
+        _dll_directory = os.add_dll_directory(POSTGRES_BIN)
 
-    GDAL_LIBRARY_PATH = os.path.join(
-        POSTGRES_BIN, "libgdal-39.dll"
-    )
+        GDAL_LIBRARY_PATH = os.path.join(
+            POSTGRES_BIN, "libgdal-39.dll"
+        )
 
-    GEOS_LIBRARY_PATH = os.path.join(
-        POSTGRES_BIN, "libgeos_c.dll"
-    )
+        GEOS_LIBRARY_PATH = os.path.join(
+            POSTGRES_BIN, "libgeos_c.dll"
+        )
 
 
 # =========================
@@ -50,7 +51,8 @@ ALLOWED_HOSTS = [
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
-        "CSRF_TRUSTED_ORIGINS", ""
+        "CSRF_TRUSTED_ORIGINS",
+        ""
     ).split(",")
     if origin.strip()
 ]
@@ -129,11 +131,10 @@ WSGI_APPLICATION = "config.wsgi.application"
 # DATABASE POSTGIS
 # =========================
 
-# Jika DB_HOST diisi, gunakan Supabase.
-# Jika tidak, gunakan database PostgreSQL lokal.
+# Jika DB_HOST tersedia, gunakan Supabase.
+# Jika tidak, gunakan PostgreSQL lokal.
 
 if os.getenv("DB_HOST"):
-
     DATABASES = {
         "default": {
             "ENGINE": "django.contrib.gis.db.backends.postgis",
@@ -148,9 +149,7 @@ if os.getenv("DB_HOST"):
             },
         }
     }
-
 else:
-
     DATABASES = {
         "default": {
             "ENGINE": "django.contrib.gis.db.backends.postgis",
@@ -218,23 +217,34 @@ STORAGES = {
 }
 
 
-
 # =========================
-# SECURITY
+# SECURITY / HTTPS / CSRF
 # =========================
 
 if not DEBUG:
-    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    # Render menggunakan reverse proxy HTTPS
+    SECURE_PROXY_SSL_HEADER = (
+        "HTTP_X_FORWARDED_PROTO",
+        "https"
+    )
 
     SECURE_SSL_REDIRECT = True
 
+    # Cookie hanya dikirim melalui HTTPS
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
 
+    # Kebijakan cookie untuk form login
+    SESSION_COOKIE_SAMESITE = "Lax"
+    CSRF_COOKIE_SAMESITE = "Lax"
+
+    # HSTS
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = False
     SECURE_HSTS_PRELOAD = False
 
+# CSRF tetap aktif, baik lokal maupun produksi.
+CSRF_COOKIE_HTTPONLY = False
 
 
 # =========================
@@ -262,8 +272,10 @@ LOGOUT_REDIRECT_URL = "login"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
+# =========================
+# LOGGING
+# =========================
 
-# LOGGING UNTUK PRODUKSI
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
